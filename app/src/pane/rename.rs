@@ -27,11 +27,12 @@ const INVALID_TIMER: usize = 0x4c50_494e;
 mod emoji;
 
 fn editor_light_text(model: &GroupModel) -> bool {
-    super::theme::panel_contrast(
+    super::theme::panel_contrast_behind(
         model.backdrop,
         model.dark,
         model.options.text,
         model.native_material,
+        model.behind,
     )
     .light_text
 }
@@ -899,6 +900,7 @@ mod tests {
             pressed_button: None,
             backdrop: luciddesk_core::Backdrop::Acrylic,
             native_material: false,
+            behind: None,
             material_preview: None,
             title: "测试".into(),
             items: vec![super::super::Item {
@@ -1025,6 +1027,7 @@ mod tests {
             pressed_button: None,
             backdrop: luciddesk_core::Backdrop::Acrylic,
             native_material: false,
+            behind: None,
             material_preview: None,
             title: "测试".into(),
             items: vec![super::super::Item {

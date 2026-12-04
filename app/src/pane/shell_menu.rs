@@ -18,6 +18,11 @@ thread_local! {
     static MENUS: RefCell<MenuQueue> = RefCell::new(MenuQueue::default());
 }
 
+/// Whether a panel, tab, or Explorer-hosted Shell context menu is currently open.
+pub(super) fn active() -> bool {
+    MENUS.with(|menus| menus.borrow().running)
+}
+
 /// Native menu waits pump pane messages. Run the next request after the old
 /// callback returns, including its Explorer FINISH and the app's EndItemMenu.
 pub(super) fn dispatch(action: impl FnOnce() + 'static) {
