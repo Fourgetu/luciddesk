@@ -7,7 +7,7 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="AppIcon" SourceFile="$(var.RepoRoot)\app\assets\luciddesk.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Yuch3nE/luciddesk" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Fourgetu/luciddesk" />
     <Property Id="CLOSEAPP" Value="1" Secure="yes" />
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
     <Property Id="REBOOT" Value="ReallySuppress" />

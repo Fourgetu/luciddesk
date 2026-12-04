@@ -822,9 +822,9 @@ pub(super) fn about_updates(
     form.about_section(crate::i18n::text("ui-project-resources"));
     form.resource_grid(vec![
         (icon::GLOBE_ICON, crate::i18n::text("ui-homepage"), Action::ProjectLink("https://luciddesk.bbkingdom365.com/")),
-        (icon::CODE_ICON, crate::i18n::text("ui-project-website"), Action::ProjectLink("https://github.com/Yuch3nE/luciddesk")),
+        (icon::CODE_ICON, crate::i18n::text("ui-project-website"), Action::ProjectLink("https://github.com/Fourgetu/luciddesk")),
         (icon::HISTORY_ICON, crate::i18n::text("ui-release-history"), Action::ProjectLink(crate::i18n::text("ui-changelog-url"))),
-        (icon::FEEDBACK_ICON, crate::i18n::text("ui-report-an-issue"), Action::ProjectLink("https://github.com/Yuch3nE/luciddesk/issues")),
+        (icon::FEEDBACK_ICON, crate::i18n::text("ui-report-an-issue"), Action::ProjectLink("https://github.com/Fourgetu/luciddesk/issues")),
     ]);
 }
 

@@ -2,7 +2,7 @@
 use semver::Version;
 use serde::Deserialize;
 
-const REPOSITORY: &str = "Yuch3nE/luciddesk";
+const REPOSITORY: &str = "Fourgetu/luciddesk";
 const MAX_PACKAGE_SIZE: u64 = 512 * 1024 * 1024;
 
 #[derive(Deserialize)]
@@ -80,14 +80,15 @@ pub(super) fn find_asset_with(
     mut get: impl FnMut(&str, &str) -> Result<Option<Vec<u8>>, String>,
 ) -> Result<Option<(String, Asset)>, String> {
     let parsed = Version::parse(version).map_err(|_| "Invalid update version")?;
-    if !parsed.pre.is_empty() || !parsed.build.is_empty() {
+    if !parsed.pre.is_empty() {
         return Err("Invalid update version".into());
     }
     let prefix = format!("LucidDesk-{version}-");
     for tag in [format!("v{version}"), version.to_owned()] {
+        let encoded_tag = tag.replace('+', "%2B");
         let Some(body) = get(
             "api.github.com",
-            &format!("/repos/{REPOSITORY}/releases/tags/{tag}"),
+            &format!("/repos/{REPOSITORY}/releases/tags/{encoded_tag}"),
         )? else {
             continue;
         };
@@ -110,7 +111,8 @@ pub(super) fn find_asset_with(
             return Err("Missing release SHA-256 file".into());
         }
 
-        let path = format!("/{REPOSITORY}/releases/download/{tag}/{}", package.name);
+        let encoded_name = package.name.replace('+', "%2B");
+        let path = format!("/{REPOSITORY}/releases/download/{encoded_tag}/{encoded_name}");
         let bytes = get("github.com", &format!("{path}.sha256"))?
             .ok_or("Missing release SHA-256 file")?;
         let asset = Asset {

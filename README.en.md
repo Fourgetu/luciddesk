@@ -8,15 +8,15 @@
 
 **Turn your Windows desktop into an organized workspace—on your own or with an AI agent.**
 
-Desktop panels · Automatic classification · Folder panels · Everything search · Spacebar preview · Agent integration
+Desktop panels · Automatic classification · Folder panels · Spacebar preview · Agent integration
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F?style=flat-square&labelColor=374151)](LICENSE)
-[![CI status](https://img.shields.io/github/actions/workflow/status/Yuch3nE/luciddesk/build.yml?style=flat-square&label=CI&labelColor=374151)](https://github.com/Yuch3nE/luciddesk/actions/workflows/build.yml)
-[![Version: 0.28.9](https://img.shields.io/badge/Version-0.28.9-8250DF?style=flat-square&labelColor=374151)](CHANGELOG.en.md)
+[![CI status](https://img.shields.io/github/actions/workflow/status/Fourgetu/luciddesk/build.yml?style=flat-square&label=CI&labelColor=374151)](https://github.com/Fourgetu/luciddesk/actions/workflows/build.yml)
+[![Version: 0.28.9+FG](https://img.shields.io/badge/Version-0.28.9+FG-8250DF?style=flat-square&labelColor=374151)](CHANGELOG.en.md)
 [![Windows: 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&labelColor=374151)](#compatibility)
 [![Arch: x64](https://img.shields.io/badge/Arch-x64-64748B?style=flat-square&labelColor=374151)](docs/portable.md)
 
-[🌐 Website](https://luciddesk.bbkingdom365.com/) · [⬇️ Download](https://github.com/Yuch3nE/luciddesk/releases/latest) · [✨ Explore](https://luciddesk.bbkingdom365.com/features/) · [📖 User guide](https://luciddesk.bbkingdom365.com/guide/) · [📋 Changelog](CHANGELOG.en.md)
+[🌐 Website](https://luciddesk.bbkingdom365.com/) · [⬇️ Download](https://github.com/Fourgetu/luciddesk/releases/latest) · [✨ Explore](https://luciddesk.bbkingdom365.com/features/) · [📖 User guide](https://luciddesk.bbkingdom365.com/guide/) · [📋 Changelog](CHANGELOG.en.md)
 
 </div>
 
@@ -28,13 +28,13 @@ LucidDesk is a free, open-source, native desktop organizer for Windows. Group de
 
 [Get started](#getting-started) · [Features](#features) · [Screenshots](#screenshots) · [Upgrading](#upgrading-and-backups) · [FAQ](#troubleshooting)
 
-> **0.28.9** supports in-app downloads and checks each update package against the SHA-256 file published with its GitHub release. See the [changelog](CHANGELOG.en.md#0289--2026-12-02).
+> **0.28.9+FG** is built on upstream `0.28.9`, supports in-app downloads, and verifies each update package against its published SHA-256 file. See the [changelog](CHANGELOG.en.md).
 
 <a id="getting-started"></a>
 
 ## 🚀 Get started
 
-[Download from GitHub Releases](https://github.com/Yuch3nE/luciddesk/releases/latest). The **installer** is recommended for everyday use. All three packages include the same features and support verified in-app updates:
+[Download from GitHub Releases](https://github.com/Fourgetu/luciddesk/releases/latest). The **installer** is recommended for everyday use. All three packages include the same features and support verified in-app updates:
 
 | Package | Best for | Settings location |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ Check **Desktop connection** in **Settings → About** and click **Reconnect**, 
 <details>
 <summary>How do I report a problem?</summary>
 
-Open an [issue](https://github.com/Yuch3nE/luciddesk/issues) with steps to reproduce, expected vs. actual behavior, and diagnostics from **Settings → About → Copy diagnostics**. Include a screenshot and display scaling for UI issues, and remove personal paths or sensitive filenames before sharing.
+Open an [issue](https://github.com/Fourgetu/luciddesk/issues) with steps to reproduce, expected vs. actual behavior, and diagnostics from **Settings → About → Copy diagnostics**. Include a screenshot and display scaling for UI issues, and remove personal paths or sensitive filenames before sharing.
 
 </details>
 

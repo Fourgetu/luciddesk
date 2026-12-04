@@ -140,17 +140,17 @@ mod tests {
                 match host {
                     "api.github.com" if path.ends_with("/v99.0.1") => Ok(None),
                     "api.github.com" => {
-                        assert_eq!(path, "/repos/Yuch3nE/luciddesk/releases/tags/99.0.1");
+                        assert_eq!(path, "/repos/Fourgetu/luciddesk/releases/tags/99.0.1");
                         Ok(Some(serde_json::to_vec(&release_with_assets(VERSION)).unwrap()))
                     }
                     "github.com" => {
-                        assert_eq!(path, format!("/Yuch3nE/luciddesk/releases/download/99.0.1/{name}.sha256"));
+                        assert_eq!(path, format!("/Fourgetu/luciddesk/releases/download/99.0.1/{name}.sha256"));
                         Ok(Some(format!("{} *{name}\r\n", HASH.to_uppercase()).into_bytes()))
                     }
                     _ => panic!("Unexpected HTTP host"),
                 }
             }).unwrap().unwrap();
-            assert_eq!(path, format!("/Yuch3nE/luciddesk/releases/download/99.0.1/{name}"));
+            assert_eq!(path, format!("/Fourgetu/luciddesk/releases/download/99.0.1/{name}"));
             assert_eq!(asset.size, 3);
             assert_eq!(asset.sha256, HASH);
         }

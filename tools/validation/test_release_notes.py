@@ -71,7 +71,7 @@ class ReleaseNotesTests(unittest.TestCase):
     def test_repository_versions_and_history_match(self):
         zh = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8-sig")
         en = (ROOT / "CHANGELOG.en.md").read_text(encoding="utf-8-sig")
-        versions = lambda text: re.findall(r"^## (\d+\.\d+\.\d+)\b", text, re.M)
+        versions = lambda text: re.findall(r"^## (\d+\.\d+\.\d+(?:[+-][0-9A-Za-z.-]+)?)\b", text, re.M)
         self.assertEqual(versions(zh), versions(en))
         version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
         self.assertEqual(versions(zh)[0], version)
@@ -79,14 +79,14 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertEqual(next(p["version"] for p in lock["package"] if p["name"] == "luciddesk"), version)
         self.assertEqual(next(p["version"] for p in lock["package"] if p["name"] == "luciddesk-cli"), version)
         for name in ["README.md", "README.en.md"]:
-            badges = re.findall(r"badge/(?i:version)-([0-9]+\.[0-9]+\.[0-9]+)-", (ROOT / name).read_text(encoding="utf-8"))
+            badges = re.findall(r"badge/(?i:version)-([0-9]+\.[0-9]+\.[0-9]+(?:[+-][0-9A-Za-z.-]+)?)-", (ROOT / name).read_text(encoding="utf-8"))
             self.assertEqual(badges, [version])
         self.assertIn(f"**{version}**", zh.split("\n## ")[0])
         self.assertIn(f"**{version}**", en.split("\n## ")[0])
 
         for ver in versions(zh):
             for tag in (ver, "v" + ver):
-                notes.bilingual(zh, en, tag, "Yuch3nE/luciddesk")
+                notes.bilingual(zh, en, tag, "Fourgetu/luciddesk")
 
     def test_website_document_versions_match_release(self):
         version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
@@ -106,7 +106,7 @@ class ReleaseNotesTests(unittest.TestCase):
     def test_workspace_packages_inherit_version_and_plugins_remain_independent(self):
         workspace = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]
         version = workspace["package"]["version"]
-        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+(?:[+-][0-9A-Za-z.-]+)?$")
         lock = tomllib.loads((ROOT / "Cargo.lock").read_text())["package"]
         for member in workspace["members"]:
             package = tomllib.loads((ROOT / member / "Cargo.toml").read_text())["package"]

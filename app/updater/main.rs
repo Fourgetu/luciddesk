@@ -113,7 +113,6 @@ fn run(failed: &mut String, inline_failure: &mut Option<PathBuf>) -> Result<()> 
     let incoming = Version::parse(version)?;
     let current = env!("CARGO_PKG_VERSION");
     if !incoming.pre.is_empty()
-        || !incoming.build.is_empty()
         || incoming <= Version::parse(current)?
     {
         return Err("Invalid upgrade version".into());

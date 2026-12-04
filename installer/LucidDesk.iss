@@ -2,6 +2,21 @@
 #ifndef AppVersion
   #error AppVersion is required
 #endif
+; Windows version resources and Setup's own version fields must be numeric, so
+; the display version may carry a suffix such as 0.28.9+FG while these stay 0.28.9.
+#ifndef AppVersionNumeric
+  ; Derive the numeric part so a suffixed display version still feeds
+  ; the numeric Setup and Windows version fields.
+  #if Pos("+", AppVersion) > 0
+    #define AppVersionNumeric Copy(AppVersion, 1, Pos("+", AppVersion) - 1)
+  #else
+    #if Pos("-", AppVersion) > 0
+      #define AppVersionNumeric Copy(AppVersion, 1, Pos("-", AppVersion) - 1)
+    #else
+      #define AppVersionNumeric AppVersion
+    #endif
+  #endif
+#endif
 #ifndef ProductName
   #define ProductName "LucidDesk"
 #endif
@@ -33,9 +48,9 @@ AppName={#ProductName}
 AppVersion={#AppVersion}
 LicenseFile=license.rtf
 AppPublisher=Yuchen95
-AppPublisherURL=https://github.com/Yuch3nE/luciddesk
-AppSupportURL=https://github.com/Yuch3nE/luciddesk/issues
-AppUpdatesURL=https://github.com/Yuch3nE/luciddesk/releases
+AppPublisherURL=https://github.com/Fourgetu/luciddesk
+AppSupportURL=https://github.com/Fourgetu/luciddesk/issues
+AppUpdatesURL=https://github.com/Fourgetu/luciddesk/releases
 DefaultDirName={autopf}\LucidDesk
 DefaultGroupName={#ProductName}
 PrivilegesRequired=lowest
@@ -64,9 +79,9 @@ SolidCompression=yes
 SetupIconFile=..\app\assets\luciddesk.ico
 OutputDir={#OutputPath}
 OutputBaseFilename=LucidDesk-{#AppVersion}-windows-x64-setup
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#AppVersionNumeric}
 VersionInfoProductName=LucidDesk
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#AppVersionNumeric}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -504,13 +519,13 @@ begin
   end;
   if RegQueryStringValue(HKA, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' +
        ExpandConstant('{#ProductId}') + '_is1', 'DisplayVersion', ExistingVersion) and
-       StrToVersion(ExistingVersion, Existing) and StrToVersion('{#AppVersion}', Incoming) then
+       StrToVersion(ExistingVersion, Existing) and StrToVersion('{#AppVersionNumeric}', Incoming) then
     if ComparePackedVersion(Existing, Incoming) > 0 then begin
       Result := CustomMessage('NewerInstalled');
       Exit;
     end;
   if GetVersionNumbersString(ExpandConstant('{app}\luciddesk.exe'), ExistingVersion) and
-     StrToVersion(ExistingVersion, Existing) and StrToVersion('{#AppVersion}', Incoming) then
+     StrToVersion(ExistingVersion, Existing) and StrToVersion('{#AppVersionNumeric}', Incoming) then
     if ComparePackedVersion(Existing, Incoming) > 0 then begin
       Result := CustomMessage('NewerInstalled');
       Exit;

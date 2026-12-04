@@ -21,7 +21,7 @@ permissions:
   contents: read
 jobs:
   refresh:
-    if: github.repository == 'Yuch3nE/luciddesk'
+    if: github.repository == 'Fourgetu/luciddesk'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -44,7 +44,7 @@ jobs:
           request = ({key: os.environ[key.upper()] for key in ('release_tag', 'source_run_id', 'source_sha')}
                      if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch'
                      else json.loads(Path('.github/release-refresh.json').read_text()))
-          assert re.fullmatch(r'v?[0-9]+\.[0-9]+\.[0-9]+', request['release_tag'])
+          assert re.fullmatch(r'v?[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?', request['release_tag'])
           assert re.fullmatch(r'[0-9]+', request['source_run_id'])
           assert re.fullmatch(r'[0-9a-f]{40}', request['source_sha'])
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:

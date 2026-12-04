@@ -8,15 +8,15 @@
 
 **把 Windows 桌面整理成顺手的工作区，也能交给 AI Agent 协助打理。**
 
-桌面面板 · 自动分类 · 文件夹面板 · Everything 搜索 · 空格预览 · Agent 联动
+桌面面板 · 自动分类 · 文件夹面板 · 空格预览 · Agent 联动
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2EA44F?style=flat-square&labelColor=374151)](LICENSE)
-[![CI status](https://img.shields.io/github/actions/workflow/status/Yuch3nE/luciddesk/build.yml?style=flat-square&label=CI&labelColor=374151)](https://github.com/Yuch3nE/luciddesk/actions/workflows/build.yml)
-[![Version: 0.28.9](https://img.shields.io/badge/Version-0.28.9-8250DF?style=flat-square&labelColor=374151)](CHANGELOG.md)
+[![CI status](https://img.shields.io/github/actions/workflow/status/Fourgetu/luciddesk/build.yml?style=flat-square&label=CI&labelColor=374151)](https://github.com/Fourgetu/luciddesk/actions/workflows/build.yml)
+[![Version: 0.28.9+FG](https://img.shields.io/badge/Version-0.28.9+FG-8250DF?style=flat-square&labelColor=374151)](CHANGELOG.md)
 [![Windows: 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=flat-square&labelColor=374151)](#系统与兼容性)
 [![Arch: x64](https://img.shields.io/badge/Arch-x64-64748B?style=flat-square&labelColor=374151)](docs/portable.md)
 
-[🌐 官网](https://luciddesk.bbkingdom365.com/) · [⬇️ 下载](https://github.com/Yuch3nE/luciddesk/releases/latest) · [✨ 探索功能](https://luciddesk.bbkingdom365.com/features/) · [📖 使用指南](https://luciddesk.bbkingdom365.com/guide/) · [📋 更新记录](CHANGELOG.md)
+[🌐 官网](https://luciddesk.bbkingdom365.com/) · [⬇️ 下载](https://github.com/Fourgetu/luciddesk/releases/latest) · [✨ 探索功能](https://luciddesk.bbkingdom365.com/features/) · [📖 使用指南](https://luciddesk.bbkingdom365.com/guide/) · [📋 更新记录](CHANGELOG.md)
 
 </div>
 
@@ -28,13 +28,13 @@ LucidDesk 是一款免费、开源的原生 Windows 桌面整理工具。你可�
 
 [开始使用](#开始使用) · [功能](#功能) · [界面截图](#界面截图) · [升级与备份](#升级与备份) · [常见问题](#常见问题)
 
-> **0.28.9** 支持在应用内下载更新，并使用 GitHub Release 随包发布的 SHA-256 文件校验。详见[更新记录](CHANGELOG.md#0289--2026-12-02)。
+> **0.28.9+FG** 基于上游 `0.28.9` 定制，支持在应用内下载更新并使用 SHA-256 校验。详见[更新记录](CHANGELOG.md)。
 
 <a id="开始使用"></a>
 
 ## 🚀 开始使用
 
-前往 [GitHub Releases 下载](https://github.com/Yuch3nE/luciddesk/releases/latest)，日常使用推荐 **安装版**。三种发布包功能完全一致，均支持在应用内自动校验并更新：
+前往 [GitHub Releases 下载](https://github.com/Fourgetu/luciddesk/releases/latest)，日常使用推荐 **安装版**。三种发布包功能完全一致，均支持在应用内自动校验并更新：
 
 | 发布包 | 适合场景 | 配置保存位置 |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ LucidDesk 会在后台等待 Windows 桌面准备就绪后自动连接，资源�
 <details>
 <summary>如何反馈问题？</summary>
 
-请前往 [GitHub Issues](https://github.com/Yuch3nE/luciddesk/issues) 描述复现步骤、预期结果与实际表现，并附上 **设置 → 关于 → 复制诊断信息** 的内容。涉及界面显示的问题建议附带截图与系统缩放比例；分享前请先移除个人路径或敏感文件名。
+请前往 [GitHub Issues](https://github.com/Fourgetu/luciddesk/issues) 描述复现步骤、预期结果与实际表现，并附上 **设置 → 关于 → 复制诊断信息** 的内容。涉及界面显示的问题建议附带截图与系统缩放比例；分享前请先移除个人路径或敏感文件名。
 
 </details>
 

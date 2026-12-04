@@ -16,7 +16,7 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-pub const PAGE: &str = "https://github.com/Yuch3nE/luciddesk/releases/latest";
+pub const PAGE: &str = "https://github.com/Fourgetu/luciddesk/releases/latest";
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(45);
 const FAILED_CHECK_INTERVAL: Duration = Duration::from_secs(20 * 60);
@@ -90,7 +90,7 @@ fn parse_manifest(bytes: &[u8], current: &str) -> Result<Option<String>, String>
 fn newer_version(value: &str, current: &str) -> Result<Option<String>, String> {
     let version = Version::parse(value).map_err(|e| e.to_string())?;
     let current = Version::parse(current).map_err(|e| e.to_string())?;
-    Ok((version.pre.is_empty() && version.build.is_empty() && version > current).then(|| version.to_string()))
+    Ok((version.pre.is_empty() && version > current).then(|| version.to_string()))
 }
 
 struct AvailableRelease {
@@ -367,14 +367,14 @@ impl Controller {
             let current = env!("CARGO_PKG_VERSION");
             let version = if let Some(bytes) = http::get(
                 "github.com",
-                "/Yuch3nE/luciddesk/releases/latest/download/version.json",
+                "/Fourgetu/luciddesk/releases/latest/download/version.json",
                 &canceled,
             )? {
                 parse_manifest(&bytes, current)?
             } else {
                 let bytes = http::get(
                     "api.github.com",
-                    "/repos/Yuch3nE/luciddesk/releases/latest",
+                    "/repos/Fourgetu/luciddesk/releases/latest",
                     &canceled,
                 )?
                 .ok_or("No published release")?;
@@ -614,6 +614,24 @@ mod tests {
             assert_eq!(parse_release(&release(tag), "0.11.0").unwrap(), None);
         }
     }
+
+    #[test]
+    fn fork_release_tags_with_build_suffixes_are_understood() {
+        assert_eq!(
+            parse_release(&release("v0.28.10+FG"), "0.28.9+FG").unwrap(),
+            Some("0.28.10+FG".into())
+        );
+        assert_eq!(
+            parse_release(&release("v0.28.9+FG"), "0.28.9+FG").unwrap(),
+            None
+        );
+        assert_eq!(
+            parse_release(&release("v0.28.9+FG"), "0.28.8+FG").unwrap(),
+            Some("0.28.9+FG".into())
+        );
+        assert!(PAGE.contains("Fourgetu/luciddesk"), "release page must target the fork");
+    }
+
     #[test]
     fn rejects_preview_releases_and_invalid_metadata() {
         for flag in ["draft", "prerelease"] {

@@ -1112,7 +1112,7 @@ ui-release-history = { "更新記錄" }
 
 ui-report-an-issue = { "問題回報" }
 
-ui-changelog-url = { "https://github.com/Yuch3nE/luciddesk/blob/main/CHANGELOG.md" }
+ui-changelog-url = { "https://github.com/Fourgetu/luciddesk/blob/main/CHANGELOG.md" }
 
 font-fallback = { "備用字型" }
 font-preview = 桌面面板 · 檔案預覽  Aa 0123

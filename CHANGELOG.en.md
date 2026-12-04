@@ -2,9 +2,22 @@
 
 [简体中文](CHANGELOG.md) · English
 
-Current version is **0.28.9**. Features, improvements, and fixes are grouped by release.
+Current version is **0.28.9+FG**, rebased on upstream `0.28.9`. Features, improvements, and fixes are grouped by release.
 
 Exit the app before upgrading a portable installation and keep its `data` folder. See the [portable guide](docs/portable.md) (Chinese).
+
+## 0.28.9+FG · 2026-12-04
+
+Rebased onto upstream **0.28.9** with the Fourgetu fork customizations re-applied cleanly:
+
+### Fork customizations
+
+- **Win-key global shortcuts and panel retraction**: Support Win-key combinations such as `Win + Space` via a listen-only low-level keyboard hook fallback when `RegisterHotKey` is reserved by Windows; press again to retract revealed panes and retract automatically when focus moves to another application.
+- **Transparent solid-backdrop text contrast**: Sample desktop luminance behind transparent solid panes so label and title text stay readable over both light and dark wallpapers.
+- **External drag overlay filtering**: Keep upstream external-app drag-and-drop while excluding the taskbar and topmost floating overlays (screenshot tools, HUDs) so passing drags are not hijacked.
+- **Automatic desktop organization**: Drop the custom inbox pane in favor of upstream's built-in **Automatic classification** and **Organize now**.
+- **Remove Everything search**: Remove the **Everything search** Settings page, tray Search entry, background Everything probing, and search pane creation on startup/reload.
+- **Fork updates and packaging**: Point in-app updates, the standalone updater, About links, all 7 locale changelog URLs, installers, and GitHub Actions release workflows at `Fourgetu/luciddesk` with `+FG` build-suffix support.
 
 ## 0.28.9 · 2026-12-02
 

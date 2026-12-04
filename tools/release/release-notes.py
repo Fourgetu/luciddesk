@@ -7,8 +7,8 @@ from urllib.parse import urljoin
 
 
 def extract(text, tag, repository, link_tag=None):
-    if not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", tag):
-        raise ValueError("Expected a release tag such as 0.14.0 or v0.14.0")
+    if not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?", tag):
+        raise ValueError("Expected a release tag such as 0.14.0, v0.14.0 or v0.28.9+FG")
     release_version = tag.removeprefix("v")
     headings = list(re.finditer(r"^##[ \t]+(.+)$", text, re.MULTILINE))
     matches = []
@@ -37,9 +37,10 @@ def bilingual(chinese, english, tag, repository, link_tag=None):
 
 
 def version_key(tag):
-    if not re.fullmatch(r"v?\d+\.\d+\.\d+", tag):
+    match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:([+-])([0-9A-Za-z.-]+))?", tag)
+    if not match:
         raise ValueError(f"Invalid release tag: {tag}")
-    return tuple(map(int, tag.removeprefix("v").split(".")))
+    return (int(match[1]), int(match[2]), int(match[3]), 1 if match[4] == "+" else 0, match[5] or "")
 
 
 def release_range(chinese, english, tag, repository, releases):
@@ -50,12 +51,12 @@ def release_range(chinese, english, tag, repository, releases):
         name = release["tag_name"]
         if release["draft"] or release["prerelease"] or not release.get("published_at"):
             continue
-        if re.fullmatch(r"v?\d+\.\d+\.\d+", name) and version_key(name) < current:
+        if re.fullmatch(r"v?\d+\.\d+\.\d+(?:[+-][0-9A-Za-z.-]+)?", name) and version_key(name) < current:
             candidates.append(name)
     previous = max(candidates, key=version_key) if candidates else None
-    lower = version_key(previous) if previous else (-1, -1, -1)
+    lower = version_key(previous) if previous else (-1, -1, -1, 0, "")
     def versions(text):
-        return [v for v in re.findall(r"^##[ \t]+(\d+\.\d+\.\d+)\b", text, re.M)
+        return [v for v in re.findall(r"^##[ \t]+(\d+\.\d+\.\d+(?:[+-][0-9A-Za-z.-]+)?)\b", text, re.M)
                 if lower < version_key(v) <= current]
     selected = versions(chinese)
     if selected != versions(english) or tag.removeprefix("v") not in selected:

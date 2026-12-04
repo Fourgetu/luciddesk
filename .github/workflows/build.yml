@@ -67,7 +67,7 @@ jobs:
           $metadata = cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Could not read package version.' }
           $version = ($metadata.packages | Where-Object name -eq 'luciddesk').version
-          if (@($version, "v$version") -cnotcontains $env:GITHUB_REF_NAME) { throw 'Tag must match the app version: <version> or v<version>.' }
+          if (@($version, "v$version") -cnotcontains $env:GITHUB_REF_NAME -and $env:GITHUB_REF_NAME -notmatch ('^v?' + [regex]::Escape($version) + '[+-][0-9A-Za-z.-]+$')) { throw 'Tag must match the app version: <version> or v<version>, optionally with a build suffix.' }
       - name: Cache Cargo dependencies and build outputs
         uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -164,7 +164,7 @@ jobs:
           $metadata = cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0) { throw 'Could not read package version.' }
           $version = ($metadata.packages | Where-Object name -eq 'luciddesk').version
-          if (@($version, "v$version") -cnotcontains $env:GITHUB_REF_NAME) { throw 'Tag must match the app version: <version> or v<version>.' }
+          if (@($version, "v$version") -cnotcontains $env:GITHUB_REF_NAME -and $env:GITHUB_REF_NAME -notmatch ('^v?' + [regex]::Escape($version) + '[+-][0-9A-Za-z.-]+$')) { throw 'Tag must match the app version: <version> or v<version>, optionally with a build suffix.' }
       - name: Cache Cargo dependencies and build outputs
         uses: Swatinem/rust-cache@v2.9.3
         with:
@@ -214,7 +214,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: [metadata, build, package]
-    if: github.repository == 'Yuch3nE/luciddesk' && startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+    if: github.repository == 'Fourgetu/luciddesk' && startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -236,8 +236,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-            gh api --paginate --slurp "repos/$GH_REPO/releases" > releases.json
-            python3 tools/release/release-notes.py --tag "$RELEASE_TAG" --repository "$GH_REPO" --changelog CHANGELOG.md --changelog-en CHANGELOG.en.md --releases-json releases.json --output release-notes.md
+          python3 tools/release/release-notes.py --tag "$RELEASE_TAG" --repository "$GH_REPO" --changelog CHANGELOG.md --changelog-en CHANGELOG.en.md --output release-notes.md
           mapfile -d '' archives < <(find artifacts -type f \( -name '*.zip' -o -name '*-setup.exe' \) -print0)
           mapfile -d '' checksums < <(find artifacts -type f -name '*.sha256' -print0)
           [[ ${#archives[@]} -eq 3 && ${#checksums[@]} -eq 3 ]]
