@@ -52,11 +52,20 @@ fn pane_drag(data: &IDataObject) -> Option<Rc<PaneDrag>> {
 
 /// Pane sorting and desktop membership use internal drag handling; other
 /// applications need an OLE data object to receive the dragged files.
+///
+/// Shell surfaces (desktop, taskbar, shadows) and topmost floating overlays
+/// (screenshot tools, HUDs) stay internal so passing over them never hijacks a
+/// drag.
 pub(super) fn over_external_window(point: windows_sys::Win32::Foundation::POINT) -> bool {
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GA_ROOT, GetAncestor, GetClassNameW, GetWindowThreadProcessId, WindowFromPoint,
+        GA_ROOT, GWL_EXSTYLE, GetAncestor, GetClassNameW, GetWindow, GetWindowLongW,
+        GetWindowThreadProcessId, WindowFromPoint,
     };
+    const GW_OWNER: u32 = 4;
+    const WS_EX_TOPMOST: i32 = 0x0000_0008;
+    const WS_EX_TOOLWINDOW: i32 = 0x0000_0080;
+    const WS_EX_LAYERED: i32 = 0x0008_0000;
     unsafe {
         let target = GetAncestor(WindowFromPoint(point), GA_ROOT);
         if target.is_null() {
@@ -64,13 +73,120 @@ pub(super) fn over_external_window(point: windows_sys::Win32::Foundation::POINT)
         }
         let mut process = 0;
         GetWindowThreadProcessId(target, &mut process);
-        if process == GetCurrentProcessId() {
-            return false;
-        }
         let mut class = [0u16; 64];
-        let length = GetClassNameW(target, class.as_mut_ptr(), class.len() as i32);
-        let class = &class[..length as usize];
-        !class.iter().copied().eq("Progman".encode_utf16())
-            && !class.iter().copied().eq("WorkerW".encode_utf16())
+        let length = GetClassNameW(target, class.as_mut_ptr(), class.len() as i32).max(0) as usize;
+        let ex = GetWindowLongW(target, GWL_EXSTYLE);
+        hands_off(&Target {
+            name: String::from_utf16_lossy(&class[..length.min(class.len())]),
+            topmost: ex & WS_EX_TOPMOST != 0,
+            tool: ex & WS_EX_TOOLWINDOW != 0,
+            layered: ex & WS_EX_LAYERED != 0,
+            owned: !GetWindow(target, GW_OWNER).is_null(),
+            same_process: process == GetCurrentProcessId(),
+        })
+    }
+}
+
+struct Target {
+    name: String,
+    topmost: bool,
+    tool: bool,
+    layered: bool,
+    owned: bool,
+    same_process: bool,
+}
+
+fn hands_off(target: &Target) -> bool {
+    if target.same_process || is_internal_surface(&target.name) {
+        return false;
+    }
+    // A floating overlay is a tool, layered or owned topmost window rather than
+    // an application the user could drop files into.
+    !(target.topmost && (target.tool || target.layered || target.owned))
+}
+
+fn is_internal_surface(class: &str) -> bool {
+    matches!(
+        class,
+        "Progman"
+            | "WorkerW"
+            | "Shell_TrayWnd"
+            | "Shell_SecondaryTrayWnd"
+            | "SysShadow"
+            | "windows-window.Window"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Target, hands_off, is_internal_surface};
+
+    fn target(class: &str) -> Target {
+        Target {
+            name: class.to_owned(),
+            topmost: false,
+            tool: false,
+            layered: false,
+            owned: false,
+            same_process: false,
+        }
+    }
+
+    #[test]
+    fn internal_surfaces_stay_on_the_membership_path() {
+        for class in [
+            "Progman",
+            "WorkerW",
+            "Shell_TrayWnd",
+            "Shell_SecondaryTrayWnd",
+            "SysShadow",
+            "windows-window.Window",
+        ] {
+            assert!(is_internal_surface(class), "{class} must stay internal");
+            assert!(!hands_off(&target(class)), "{class} must not hand off");
+        }
+    }
+
+    #[test]
+    fn other_programs_receive_the_drag() {
+        for class in [
+            "CabinetWClass",
+            "Qt51514QWindowIcon",
+            "Chrome_WidgetWin_1",
+            "OpusApp",
+            "ApplicationFrameWindow",
+        ] {
+            assert!(!is_internal_surface(class), "{class} must be a target");
+            assert!(hands_off(&target(class)), "{class} must hand off");
+        }
+    }
+
+    #[test]
+    fn own_process_windows_never_hand_off() {
+        let mut own = target("Chrome-like-foreign");
+        own.same_process = true;
+        assert!(!hands_off(&own));
+    }
+
+    #[test]
+    fn floating_overlays_do_not_hijack_a_passing_drag() {
+        for (tool, layered, owned) in [
+            (true, true, false),
+            (false, false, true),
+            (true, false, false),
+        ] {
+            let mut overlay = target("HwndWrapper[VibeGauge]");
+            overlay.topmost = true;
+            overlay.tool = tool;
+            overlay.layered = layered;
+            overlay.owned = owned;
+            assert!(!hands_off(&overlay), "overlay must not take the drag");
+        }
+        let mut pinned = target("Qt51514QWindowIcon");
+        pinned.topmost = true;
+        assert!(
+            hands_off(&pinned),
+            "an always-on-top chat window still accepts files"
+        );
     }
 }
