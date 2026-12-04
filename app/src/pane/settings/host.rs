@@ -4,10 +4,8 @@ use windows_sys::Win32::Foundation::HWND;
 use super::*;
 
 pub(super) fn refresh_programs(page: usize) {
-    match page {
-        3 => peek::refresh_availability(),
-        4 => everything_settings::refresh_availability(),
-        _ => {}
+    if page == 3 {
+        peek::refresh_availability();
     }
 }
 
@@ -19,7 +17,7 @@ struct ProgramProbes {
 
 impl ProgramProbes {
     fn sync(&mut self, hwnd: HWND, page: usize, visible: Option<bool>) -> bool {
-        let active = matches!(page, 3 | 4) && visible.unwrap_or_else(|| unsafe {
+        let active = page == 3 && visible.unwrap_or_else(|| unsafe {
             IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0
         });
         let next_page = active.then_some(page);
@@ -46,19 +44,17 @@ impl ProgramProbes {
 
     fn stop(&mut self) {
         self.wake.unbind();
-        match self.page.take() {
-            Some(3) => peek::stop_availability_worker(),
-            Some(4) => everything_settings::stop_availability_worker(),
-            _ => {}
+        if self.page.take() == Some(3) {
+            peek::stop_availability_worker();
         }
     }
 
     fn poll(&self, hwnd: HWND) -> bool {
         unsafe { KillTimer(hwnd, PROGRAM_PROBE_TIMER); }
-        let (changed, next_poll) = match self.page {
-            Some(3) => peek::poll_availability(peek::settings().provider, &self.wake),
-            Some(4) => everything_settings::poll_availability(&self.wake),
-            _ => return false,
+        let (changed, next_poll) = if self.page == Some(3) {
+            peek::poll_availability(peek::settings().provider, &self.wake)
+        } else {
+            return false;
         };
         // Only schedule the next running-state probe. Workers wake us to collect results.
         if let Some(delay) = next_poll {
@@ -162,7 +158,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
     let mut recording_peek = false;
     let mut program_probes = ProgramProbes::default();
     let mut recording_show_panels = false;
-    let mut search_enabled = false;
     let mut selected = id;
     let mut hover = None;
     let mut icon_tip: Option<super::super::tooltip::Tooltip> = None;
@@ -629,7 +624,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                     let previous = (cli_enabled, auto_check_updates, desktop_double_click, backup_policy,
                         folder_defaults, layout_defaults, folder_entry_mode, show_panels_enabled,
                         show_panels_shortcut);
-                    search_enabled = everything_settings::configured_enabled(&state.store).unwrap_or(search_enabled);
                     cli_enabled = control::enabled(&state.store);
                     auto_check_updates = crate::updates::automatic_enabled(&state.store);
                     desktop_double_click = desktop_toggle::enabled(&state.store);
@@ -705,7 +699,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                     recording_show_panels, show_panels_enabled,
                     show_panels_shortcut, show_hotkey::status()),
                 unsafe { IsZoomed(hwnd) } != 0,
-                search_enabled,
                 (desktop_connected, (interface_flags::display_preferences(), snap::gap(), luciddesk_diagnostics::level()),
                     (page == 5).then(|| updates.borrow().status()), startup.status(), startup.busy(), navigation_offset.to_bits()),
             );
@@ -726,7 +719,7 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                         w,
                         h - TITLE_HEIGHT,
                         page,
-                        search_enabled,
+                        false,
                         appearance,
                         options,
                     ) };
@@ -754,7 +747,7 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                 if page == 5 {
                     layout::about_updates(&mut body, w, desktop_connected, diagnostics_copied, &updates.borrow(), auto_check_updates);
                 }
-                let mut full = with_titlebar(body, w, key.9);
+                let mut full = with_titlebar(body, w, key.8);
                 full.scroll_to(w, h, &mut scroll_offset);
                 if std::mem::take(&mut reveal_navigation) { full.reveal_navigation(&mut navigation_offset); }
                 full.scroll_navigation(&mut navigation_offset);

@@ -1,5 +1,4 @@
 //! Desktop integration can recover without taking independent panes down.
-use super::search::everything_settings;
 use super::*;
 use std::{
     path::PathBuf,
@@ -279,21 +278,14 @@ pub(super) fn maintain(state: &Rc<RefCell<PaneApp>>, force: bool) -> Result<(), 
         drop(removed);
         let ids: Vec<_> = {
             let s = state.borrow();
-            let search_enabled = s
-                .workspace
-                .panels()
-                .iter()
-                .any(|p| p.is_search() && !s.views.iter().any(|v| v.id == p.id()))
-                && everything_settings::configured_enabled(&s.store)?;
             s.workspace
                 .panels()
                 .iter()
                 .filter(|p| {
-                    s.workspace.tab_visible(p.id()) && (if p.is_search() {
-                        search_enabled
-                    } else {
-                        tabs::independent(&s.workspace, p.id()) || s.session.is_some()
-                    }) && !s.views.iter().any(|v| v.id == p.id())
+                    s.workspace.tab_visible(p.id())
+                        && !p.is_search()
+                        && (tabs::independent(&s.workspace, p.id()) || s.session.is_some())
+                        && !s.views.iter().any(|v| v.id == p.id())
                 })
                 .map(Panel::id)
                 .collect()
@@ -380,16 +372,11 @@ pub(super) fn reload(state: &Rc<RefCell<PaneApp>>) -> Result<(), String> {
     reconnect(state);
     let ids: Vec<_> = {
         let s = state.borrow();
-        let search_enabled = everything_settings::configured_enabled(&s.store)?;
         s.workspace
             .panels()
             .iter()
             .filter(|p| {
-                if p.is_search() {
-                    search_enabled
-                } else {
-                    tabs::independent(&s.workspace, p.id()) || s.session.is_some()
-                }
+                !p.is_search() && (tabs::independent(&s.workspace, p.id()) || s.session.is_some())
             })
             .map(Panel::id)
             .collect()
@@ -829,7 +816,7 @@ mod tests {
     #[test]
     fn suspended_desktop_preserves_membership_and_independent_panes() {
         let _sta = crate::pane::test_support::apartment();
-        let _everything = everything_settings::everything_available_for_test();
+        let _everything = super::super::search::everything_settings::everything_available_for_test();
         let state = Rc::new(RefCell::new(super::super::tests::test_state()));
         create_view(&state, PanelId::new(1)).unwrap();
         handle(

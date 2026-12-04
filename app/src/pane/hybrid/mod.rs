@@ -10,7 +10,6 @@ mod inventory;
 mod organize;
 pub(in crate::pane) mod rename_transaction;
 use super::assets::RECYCLE_BIN_PARSING_NAME;
-use super::search::everything_settings;
 use super::*;
 use audit::DesktopAudit;
 pub(super) use classification::KEY as CLASSIFICATION_KEY;
@@ -203,14 +202,13 @@ pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     }
     runtime::reconnect(&state);
-    let search_enabled = everything_settings::configured_enabled(&state.borrow().store)?;
     let ids: Vec<_> = state
         .borrow()
         .workspace
         .panels()
         .iter()
         .filter(|p| {
-            (!p.is_search() || search_enabled)
+            !p.is_search()
                 && (tabs::independent(&state.borrow().workspace, p.id())
                     || state.borrow().session.is_some())
         })
@@ -241,7 +239,7 @@ pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
                     Some((
                         theme,
                         backdrop,
-                        search::everything_settings::configured_enabled(&s.store).unwrap_or(false),
+                        false,
                     ))
                 })
                 .unwrap_or((

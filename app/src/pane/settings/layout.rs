@@ -229,7 +229,6 @@ pub(super) fn pages() -> Vec<(usize, &'static str, &'static str)> {
         (0, crate::i18n::text("ui-theme-materials"), "\u{e790}"),
         (1, crate::i18n::text("ui-panel-layout"), "\u{f0e2}"),
         (8, crate::i18n::text("ui-folder-panels"), "\u{e8b7}"),
-        (4, crate::i18n::text("ui-everything-search"), "\u{e721}"),
         (16, crate::i18n::text("classification-title"), "\u{e8fd}"),
         (3, crate::i18n::text("ui-file-preview"), "\u{e890}"),
         (6, crate::i18n::text("ui-backup-restore"), "\u{e81c}"),
@@ -258,7 +257,7 @@ pub(super) fn navigation() -> Vec<Navigation> {
             section: match id {
                 13 => Some(crate::i18n::text("settings-nav-basics")),
                 0 => Some(crate::i18n::text("settings-nav-appearance")),
-                4 => Some(crate::i18n::text("settings-nav-files")),
+                16 => Some(crate::i18n::text("settings-nav-files")),
                 6 => Some(crate::i18n::text("settings-nav-maintenance")),
                 15 => Some(crate::i18n::text("plugins-title")),
                 _ => None,
@@ -317,7 +316,7 @@ fn scene_with_mica(
     width: f32,
     _height: f32,
     page: usize,
-    search_enabled: bool,
+    _search_enabled: bool,
     appearance: (PanelTheme, Backdrop),
     options: luciddesk_core::PaneOptions,
     show_mica: bool,
@@ -731,31 +730,6 @@ fn scene_with_mica(
             Action::PeekShortcut,
             Action::PeekReset,
         );
-    } else if page == 4 {
-        let running = everything_settings::cached_availability();
-        let mut form = SettingsForm::new(
-            &mut s,
-            width,
-            crate::i18n::text("ui-connect-everything-to-quickly-find-local-files"),
-        );
-        form.section(crate::i18n::text("ui-search-service"));
-        form.group(|form| {
-            form.toggle_enabled(
-                crate::i18n::text("ui-enable-search-panel"),
-                "",
-                search_enabled,
-                search_enabled || running == Some(true),
-                Action::Change(Event::ToggleSearch),
-            );
-            let status = match running {
-                Some(true) => "ui-everything-running",
-                Some(false) => "ui-start-everything-enable-ipc-then-refresh",
-                None => "ui-checking-program-status",
-            };
-            form.stacked_actions(crate::i18n::text("ui-status"), crate::i18n::text(status), vec![
-                (crate::i18n::text("ui-refresh"), Action::RefreshProgramStatus),
-            ]);
-        });
     }
 
     s

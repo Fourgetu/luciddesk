@@ -23,8 +23,6 @@ fn settings_program_probes_resume_after_hide_and_minimize() {
         unsafe { ShowWindow(hwnd, resume); }
         assert!(take_wake(), "restoring settings must immediately request a probe");
     }
-    unsafe { SendMessageW(hwnd, SELECT_TEST_PAGE, 4, 0); }
-    assert!(take_wake(), "switching to Everything requests its own probe");
     unsafe {
         SendMessageW(hwnd, SELECT_TEST_PAGE, 0, 0);
         SendMessageW(hwnd, WM_TIMER, PROGRAM_PROBE_TIMER, 0);
@@ -1010,7 +1008,7 @@ fn settings_layout_and_rendering_at_multiple_scales() {
         for (viewport_width, viewport_height) in [(800.0, 560.0), (940.0, 620.0)] {
             for at_bottom in [false, true] {
                 for scale in [1.0, 1.5, 2.0] {
-                    for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
+                    for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
                         for dark in [false, true] {
                             let mut body = scene(
                                 viewport_width,
@@ -1171,8 +1169,6 @@ fn settings_layout_and_rendering_at_multiple_scales() {
                                         (8, false) => "settings-folder-light.bmp",
                                         (3, true) => "settings-peek-dark.bmp",
                                         (3, false) => "settings-peek-light.bmp",
-                                        (4, true) => "settings-search-dark.bmp",
-                                        (4, false) => "settings-search-light.bmp",
                                         (9, true) => "settings-backup-history-dark.bmp",
                                         (9, false) => "settings-backup-history-light.bmp",
                                         (10, true) => "settings-backup-advanced-dark.bmp",
@@ -1277,7 +1273,7 @@ fn font_picker_fits_minimum_window_and_exposes_list_and_reset() {
 
 #[test]
 fn setting_cards_scroll_without_moving_navigation_or_hitting_caption() {
-    for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
+    for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
         for width in [800.0, 940.0, 1440.0] {
             let build = || {
                 let mut body = scene(
@@ -1893,7 +1889,7 @@ fn all_languages_layout_and_render_without_control_overflow() {
     for locale in 0..7 {
         crate::i18n::with_locale(locale, || {
             let painter = Painter::new().unwrap();
-            for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
+            for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
                 let width = 800.0;
                 let height = MIN_HEIGHT;
                 let material = if page == 7 {
@@ -2559,11 +2555,11 @@ fn grouped_navigation_keeps_routes_selection_and_scrolling_in_all_languages() {
             let builtin: Vec<_> = entries.iter().filter_map(|entry| match entry.action {
                 Action::Page(id) if id != 15 => Some(id), _ => None,
             }).collect();
-            assert_eq!(builtin, [13, 11, 0, 1, 8, 4, 16, 3, 6, 5]);
+            assert_eq!(builtin, [13, 11, 0, 1, 8, 16, 3, 6, 5]);
             let headings: Vec<_> = entries.iter().filter_map(|entry| {
                 entry.section.and_then(|_| match entry.action { Action::Page(id) => Some(id), _ => None })
             }).collect();
-            assert!(headings.starts_with(&[13, 0, 4, 6]));
+            assert!(headings.starts_with(&[13, 0, 16, 6]));
             assert_ne!(entries[1].icon, entries[2].icon);
             for (page, selected_page) in [(13, 13), (7, 0), (9, 6), (10, 6), (5, 5)] {
                 for (height, mut offset) in [
