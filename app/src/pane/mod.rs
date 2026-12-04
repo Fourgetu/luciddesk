@@ -38,10 +38,13 @@ mod layout;
 mod marquee;
 mod peek;
 mod quick_reveal;
+mod reveal_guard;
 mod desktop_toggle;
 mod rename;
 mod scrollbar;
 mod show_hotkey;
+mod key_hook;
+mod backdrop_sample;
 mod snap;
 mod visibility;
 mod window;
@@ -426,6 +429,7 @@ fn create_model(state: &PaneApp, id: PanelId) -> Result<GroupModel, String> {
         pressed_button: None,
         backdrop: panel.backdrop(),
         native_material: false,
+        behind: None,
         material_preview: None,
         title: panel.title().to_string(),
         items,
