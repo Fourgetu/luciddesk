@@ -1,9 +1,5 @@
-use super::{
-    super::{availability::Probe, wake::Wake},
-    everything,
-};
+use super::everything;
 use luciddesk_storage::WorkspaceStore;
-use std::{cell::RefCell, time::Duration};
 
 pub(in crate::pane) fn configured_enabled(store: &WorkspaceStore) -> Result<bool, String> {
     Ok(store
@@ -25,44 +21,6 @@ pub(in crate::pane) fn running() -> bool {
         return running;
     }
     everything::running()
-}
-
-thread_local! {
-    static AVAILABILITY: RefCell<Probe<(), Option<String>>> = RefCell::default();
-}
-
-pub(in crate::pane) fn cached_availability() -> Option<bool> {
-    AVAILABILITY.with_borrow(|probe| probe.result(&()).map(Option::is_some))
-}
-
-pub(in crate::pane) fn connection_details() -> Option<String> {
-    AVAILABILITY.with_borrow(|probe| probe.result(&()).cloned().flatten())
-}
-
-pub(in crate::pane) fn refresh_availability() {
-    AVAILABILITY.with_borrow_mut(Probe::refresh);
-}
-
-pub(in crate::pane) fn stop_availability_worker() {
-    AVAILABILITY.with_borrow_mut(Probe::stop_worker);
-}
-
-pub(in crate::pane) fn poll_availability(wake: &Wake, interval: Duration) -> (bool, Option<Duration>) {
-    #[cfg(test)]
-    let override_running = test_availability::current();
-    AVAILABILITY.with_borrow_mut(|probe| {
-        let ready = probe.result(&()).is_some_and(Option::is_some);
-        let changed = probe.poll((), interval, wake, move |_, publish| {
-            #[cfg(test)]
-            if let Some(running) = override_running {
-                return running.then(String::new);
-            }
-            everything::connection_status(|| {
-                if !ready { publish(Some(String::new())); }
-            })
-        });
-        (changed, probe.next_poll_in(interval))
-    })
 }
 
 #[cfg(test)]

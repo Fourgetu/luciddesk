@@ -8,7 +8,6 @@
 use windows_canvas::{ColorF, Ellipse, Rect, RoundedRect, Vector2};
 
 use super::native_graphics::canvas_result;
-use super::search::everything_settings;
 use super::*;
 use luciddesk_core::{Backdrop, PanelTheme};
 use luciddesk_window::{composition::FirstFrame, controls::motion::ScalarMotion};
@@ -27,7 +26,6 @@ const ORGANIZE_TIMER: usize = 0x4c4f52;
 const GENERAL_PAGE: usize = 13;
 const PANEL_LAYOUT_PAGE: usize = 1;
 const FOLDER_PANELS_PAGE: usize = 8;
-const EVERYTHING_SEARCH_PAGE: usize = 4;
 const SELECT_PANEL: u32 = WM_APP + 95;
 const SELECT_PLUGIN: u32 = WM_APP + 97;
 const SELECT_SETTING: u32 = WM_APP + 98;

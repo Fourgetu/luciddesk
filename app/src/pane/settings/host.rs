@@ -31,10 +31,8 @@ pub(super) fn sync_backup_page(
 }
 
 pub(super) fn refresh_programs(page: usize) {
-    match page {
-        3 => peek::refresh_availability(),
-        4 => everything_settings::refresh_availability(),
-        _ => {}
+    if page == 3 {
+        peek::refresh_availability();
     }
 }
 
@@ -47,7 +45,7 @@ struct ProgramProbes {
 
 impl ProgramProbes {
     fn sync(&mut self, hwnd: HWND, page: usize, msg: u32, wp: usize) {
-        let visible = matches!(page, 3 | 4) && match msg {
+        let visible = page == 3 && match msg {
             WM_CLOSE | WM_DESTROY | WM_NCDESTROY => false,
             // WM_SHOWWINDOW can precede the visibility style change.
             WM_SHOWWINDOW => wp != 0 && unsafe { IsIconic(hwnd) == 0 },
@@ -81,20 +79,18 @@ impl ProgramProbes {
     }
 
     fn release_worker(&mut self) {
-        match self.page.take() {
-            Some(3) => peek::stop_availability_worker(),
-            Some(4) => everything_settings::stop_availability_worker(),
-            _ => {}
+        if self.page.take() == Some(3) {
+            peek::stop_availability_worker();
         }
     }
 
     fn poll(&self, hwnd: HWND) -> bool {
         unsafe { KillTimer(hwnd, PROGRAM_PROBE_TIMER); }
         let interval = if self.active { std::time::Duration::from_secs(10) } else { std::time::Duration::MAX };
-        let (changed, next_poll) = match self.page {
-            Some(3) => peek::poll_availability(peek::settings().provider, &self.wake, interval),
-            Some(4) => everything_settings::poll_availability(&self.wake, interval),
-            _ => return false,
+        let (changed, next_poll) = if self.page == Some(3) {
+            peek::poll_availability(peek::settings().provider, &self.wake, interval)
+        } else {
+            return false;
         };
         // Only schedule the next running-state probe. Workers wake us to collect results.
         if self.active && let Some(delay) = next_poll {
@@ -114,7 +110,7 @@ impl Drop for ProgramProbes {
 
 pub(in crate::pane) fn show(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result<(), String> {
     let page = match state.borrow().workspace.panel(id) {
-        Some(panel) if panel.is_search() => EVERYTHING_SEARCH_PAGE,
+        Some(panel) if panel.is_search() => GENERAL_PAGE,
         Some(panel) if panel.folder().is_some() => FOLDER_PANELS_PAGE,
         Some(_) => PANEL_LAYOUT_PAGE,
         None => GENERAL_PAGE,
@@ -215,7 +211,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
     let mut recording_peek = false;
     let mut program_probes = ProgramProbes::default();
     let mut recording_show_panels = false;
-    let mut search_enabled = false;
     let mut selected = id;
     let mut hover = None;
     let mut icon_tip: Option<super::super::tooltip::Tooltip> = None;
@@ -682,7 +677,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                     let previous = (cli_enabled, auto_check_updates, desktop_double_click, backup_policy,
                         folder_defaults, layout_defaults, folder_entry_mode, show_panels_enabled,
                         show_panels_shortcut, classification_summary);
-                    search_enabled = everything_settings::configured_enabled(&state.store).unwrap_or(search_enabled);
                     cli_enabled = control::enabled(&state.store);
                     auto_check_updates = crate::updates::automatic_enabled(&state.store);
                     desktop_double_click = desktop_toggle::enabled(&state.store);
@@ -760,7 +754,6 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                     recording_show_panels, show_panels_enabled,
                     show_panels_shortcut, show_hotkey::status()),
                 maximized,
-                search_enabled,
                 (desktop_connected, (interface_flags::display_preferences(), snap::gap(), luciddesk_diagnostics::level()),
                     (page == 5).then(|| updates.borrow().status()), startup.state(), startup.busy(),
                     classification_summary, navigation_offset.to_bits(), reload_succeeded.get()),
@@ -782,7 +775,7 @@ pub(super) fn show_at(state: &Rc<RefCell<PaneApp>>, id: PanelId, initial_page: u
                         w,
                         h - TITLE_HEIGHT,
                         page,
-                        search_enabled,
+                        false,
                         appearance,
                         options,
                     ) };

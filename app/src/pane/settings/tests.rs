@@ -155,15 +155,11 @@ fn settings_program_probes_resume_after_activation_hide_and_minimize() {
         send(WM_ACTIVATE, WA_ACTIVE as usize);
         assert!(take_wake(), "restoring settings must immediately request a probe");
     }
-    send(SELECT_TEST_PAGE, 4);
-    assert!(take_wake(), "switching to Everything requests its own probe");
     send(SELECT_TEST_PAGE, 0);
     send(WM_TIMER, PROGRAM_PROBE_TIMER);
     assert!(!take_wake(), "other pages must not request program probes");
 
     send(WM_ACTIVATE, WA_INACTIVE as usize);
-    send(SELECT_TEST_PAGE, 4);
-    assert!(take_wake(), "Everything can check while inactive");
     send(SELECT_TEST_PAGE, 3);
     assert!(take_wake(), "preview can check while inactive");
     send(WM_PAINT, 0);
@@ -175,7 +171,7 @@ fn settings_program_probes_resume_after_activation_hide_and_minimize() {
     send(WM_ACTIVATE, WA_ACTIVE as usize);
     assert!(peek::has_availability_worker());
     send(WM_ACTIVATE, WA_INACTIVE as usize);
-    send(SELECT_TEST_PAGE, 4);
+    send(SELECT_TEST_PAGE, 0);
     assert!(!peek::has_availability_worker());
     send(SELECT_TEST_PAGE, 3);
     send(wake::READY, 0);
@@ -184,40 +180,6 @@ fn settings_program_probes_resume_after_activation_hide_and_minimize() {
     send(SELECT_TEST_PAGE, 0);
     assert!(!peek::has_availability_worker());
     send(WM_CLOSE, 0);
-}
-
-#[test]
-fn visible_settings_collects_results_and_refreshes_without_activation() {
-    use std::time::{Duration, Instant};
-
-    let _sta = crate::pane::test_support::apartment();
-    let _graphics = crate::pane::native_graphics::GraphicsLifetime;
-    let state = Rc::new(RefCell::new(super::super::tests::test_state()));
-    let _stopped = everything_settings::everything_running_for_test(false);
-    host::show_at(&state, PanelId::new(1), EVERYTHING_SEARCH_PAGE).unwrap();
-    let hwnd = state.borrow().settings.as_ref().unwrap().hwnd().cast();
-    let dispatch_ready = || unsafe {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        let mut message = MSG::default();
-        while PeekMessageW(&raw mut message, hwnd, wake::READY, wake::READY, PM_REMOVE) == 0 {
-            assert!(Instant::now() < deadline, "missing program status notification");
-            std::thread::sleep(Duration::from_millis(1));
-        }
-        DispatchMessageW(&raw const message);
-    };
-    unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE); }
-    dispatch_ready();
-    unsafe { SendMessageW(hwnd, WM_ACTIVATE, WA_INACTIVE as usize, 0); }
-    dispatch_ready();
-    assert_eq!(everything_settings::cached_availability(), Some(false));
-
-    let _running = everything_settings::everything_available_for_test();
-    host::refresh_programs(EVERYTHING_SEARCH_PAGE);
-    unsafe { SendMessageW(hwnd, REFRESH_SNAPSHOT, 0, 0); }
-    dispatch_ready();
-    dispatch_ready();
-    assert_eq!(everything_settings::cached_availability(), Some(true));
-    unsafe { SendMessageW(hwnd, WM_CLOSE, 0, 0); }
 }
 
 #[test]
@@ -240,7 +202,7 @@ fn settings_menu_entries_open_their_pages_in_the_same_window() {
     handle(&state, desktop, Event::Settings).unwrap();
     let hwnd = window();
     assert_eq!(page(hwnd), PANEL_LAYOUT_PAGE as isize);
-    for (id, expected) in [(folder, FOLDER_PANELS_PAGE), (search, EVERYTHING_SEARCH_PAGE)] {
+    for (id, expected) in [(folder, FOLDER_PANELS_PAGE), (search, GENERAL_PAGE)] {
         handle(&state, id, Event::Settings).unwrap();
         assert_eq!(window(), hwnd);
         assert_eq!(page(hwnd), expected as isize);
@@ -1340,7 +1302,7 @@ fn settings_layout_and_rendering_at_multiple_scales() {
         for (viewport_width, viewport_height) in [(800.0, 560.0), (940.0, 620.0)] {
             for at_bottom in [false, true] {
                 for scale in [1.0, 1.5, 2.0] {
-                    for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
+                    for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
                         for dark in [false, true] {
                             let mut body = scene(
                                 viewport_width,
@@ -1513,8 +1475,6 @@ fn settings_layout_and_rendering_at_multiple_scales() {
                                         (8, false) => "settings-folder-light.bmp",
                                         (3, true) => "settings-peek-dark.bmp",
                                         (3, false) => "settings-peek-light.bmp",
-                                        (4, true) => "settings-search-dark.bmp",
-                                        (4, false) => "settings-search-light.bmp",
                                         (9, true) => "settings-backup-history-dark.bmp",
                                         (9, false) => "settings-backup-history-light.bmp",
                                         (10, true) => "settings-backup-advanced-dark.bmp",
@@ -1619,7 +1579,7 @@ fn font_picker_fits_minimum_window_and_exposes_list_and_reset() {
 
 #[test]
 fn setting_cards_scroll_without_moving_navigation_or_hitting_caption() {
-    for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
+    for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15] {
         for width in [800.0, 940.0, 1440.0] {
             let build = || {
                 let mut body = scene(
@@ -2236,7 +2196,7 @@ fn all_languages_layout_and_render_without_control_overflow() {
     for locale in 0..7 {
         crate::i18n::with_locale(locale, || {
             let painter = Painter::new().unwrap();
-            for page in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16] {
+            for page in [0, 1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16] {
                 let width = 800.0;
                 let height = MIN_HEIGHT;
                 let material = if page == 7 {
@@ -2984,11 +2944,11 @@ fn grouped_navigation_keeps_routes_selection_and_scrolling_in_all_languages() {
             let builtin: Vec<_> = entries.iter().filter_map(|entry| match entry.action {
                 Action::Page(id) if id != 15 => Some(id), _ => None,
             }).collect();
-            assert_eq!(builtin, [13, 11, 0, 1, 8, 4, 16, 3, 6, 5]);
+            assert_eq!(builtin, [13, 11, 0, 1, 8, 16, 3, 6, 5]);
             let headings: Vec<_> = entries.iter().filter_map(|entry| {
                 entry.section.and_then(|_| match entry.action { Action::Page(id) => Some(id), _ => None })
             }).collect();
-            assert!(headings.starts_with(&[13, 0, 4, 6]));
+            assert!(headings.starts_with(&[13, 0, 16, 6]));
             assert_ne!(entries[1].icon, entries[2].icon);
             for (page, selected_page) in [(13, 13), (7, 0), (9, 6), (10, 6), (5, 5)] {
                 for (height, mut offset) in [
