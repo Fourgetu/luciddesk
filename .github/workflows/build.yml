@@ -92,7 +92,7 @@ jobs:
         timeout-minutes: 15
         run: >-
           cargo test -p luciddesk --bin luciddesk --locked --offline --
-          i18n::tests pane::settings::agent::tests pane::marquee::tests pane::title_emoji::tests updates::
+          i18n::tests preflight::tests pane::settings::agent::tests pane::marquee::tests pane::title_emoji::tests updates::
           pane::display_layout::tests::removed_monitor_moves_panes_into_work_area_without_minimum_width
           pane::snap::tests::desktop_corners_respect_work_area_and_negative_monitor_coordinates
           --test-threads=1 --skip marquee_window_messages_commit_cancel_and_ignore_mapped_folders

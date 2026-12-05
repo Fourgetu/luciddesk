@@ -8,6 +8,7 @@ mod clipboard;
 mod desktop_component;
 mod i18n;
 mod pane;
+mod preflight;
 mod startup;
 mod system_info;
 mod tray;
@@ -34,6 +35,11 @@ fn main() -> Result<(), String> {
 fn run() -> Result<(), String> {
     // Installer preflight only: no COM, application windows, data access or hooks.
     let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [flag, report_path] = arguments.as_slice()
+        && flag == "--install-preflight"
+    {
+        std::process::exit(preflight::run_install_preflight(report_path) as i32);
+    }
     let probe = match arguments.as_slice() {
         [arg] if arg == "--check-desktop-component" => {
             Some(luciddesk_explorer::desktop_component_released())
@@ -48,6 +54,7 @@ fn run() -> Result<(), String> {
             Err(_) => 2,
         });
     }
+    preflight::check_os_supported()?;
     unsafe {
         windows_sys::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
             windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,

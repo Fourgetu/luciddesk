@@ -58,7 +58,9 @@ PrivilegesRequiredOverridesAllowed=dialog commandline
 UsePreviousPrivileges=yes
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
-MinVersion=10.0.17763
+; Allow Windows 7 SP1+ x64 to start Setup so unsupported builds (< 10.0.17763)
+; still show a copyable diagnostic report before InitializeSetup/InitializeWizard aborts.
+MinVersion=6.1sp1
 UsePreviousAppDir=yes
 UsePreviousTasks=yes
 DisableProgramGroupPage=yes
@@ -155,6 +157,24 @@ english.KeepUserData=Keep user settings
 chinesesimplified.KeepUserData=保留用户配置
 english.UserDataDeleteFailed=LucidDesk was uninstalled, but some user data could not be deleted. Check these folders:
 chinesesimplified.UserDataDeleteFailed=LucidDesk 已卸载，但部分用户配置未能删除。请检查以下目录：
+english.PreflightBlockedTitle=System Not Supported
+chinesesimplified.PreflightBlockedTitle=当前系统不适配
+english.PreflightWarningTitle=Potential Conflict Detected
+chinesesimplified.PreflightWarningTitle=检测到潜在冲突或风险
+english.PreflightBlockedLead=This system does not meet the requirements for LucidDesk. Copy the details below if you need troubleshooting help.
+chinesesimplified.PreflightBlockedLead=当前系统不满足 LucidDesk 的运行要求，已停止安装。可点击下方按钮复制详情发给开发者排查。
+english.PreflightWarningLead=Potential conflicts or environment risks were found. Review or copy the details below before continuing.
+chinesesimplified.PreflightWarningLead=检测到可能与 LucidDesk 冲突的软件或环境风险，建议先查看或复制下方详情，再决定是否继续安装。
+english.PreflightCopy=Copy details
+chinesesimplified.PreflightCopy=复制信息
+english.PreflightCopied=Copied
+chinesesimplified.PreflightCopied=已复制
+english.PreflightContinue=Continue anyway
+chinesesimplified.PreflightContinue=仍要继续
+english.PreflightCancel=Cancel install
+chinesesimplified.PreflightCancel=取消安装
+english.PreflightClose=Close
+chinesesimplified.PreflightClose=关闭
 
 chinesetraditional.MsiInstalled=已安裝 MSI 版。請先解除安裝並保留設定，再切換至 EXE 版。
 chinesetraditional.NewerInstalled=已安裝較新版本的 LucidDesk，安裝已取消。
@@ -171,6 +191,15 @@ chinesetraditional.ComponentBusyUninstall=檔案總管仍載入桌面元件，�
 chinesetraditional.ComponentInspectionFailedUninstall=無法確認檔案總管已釋放桌面元件，程式檔案尚未刪除。請重新啟動 Windows 檔案總管後重試解除安裝。
 chinesetraditional.KeepUserData=保留使用者設定
 chinesetraditional.UserDataDeleteFailed=LucidDesk 已解除安裝，但部分使用者資料無法刪除。請檢查下列資料夾：
+chinesetraditional.PreflightBlockedTitle=目前系統不相容
+chinesetraditional.PreflightWarningTitle=偵測到潛在衝突或風險
+chinesetraditional.PreflightBlockedLead=目前系統不符合 LucidDesk 的執行需求，已停止安裝。可點擊下方按鈕複製詳細資訊以便排查。
+chinesetraditional.PreflightWarningLead=偵測到可能與 LucidDesk 衝突的軟體或環境風險，建議先檢視或複製下方詳細資訊，再決定是否繼續安裝。
+chinesetraditional.PreflightCopy=複製資訊
+chinesetraditional.PreflightCopied=已複製
+chinesetraditional.PreflightContinue=仍要繼續
+chinesetraditional.PreflightCancel=取消安裝
+chinesetraditional.PreflightClose=關閉
 
 japanese.MsiInstalled=MSI 版がインストールされています。EXE 版に切り替える前に、設定を保持して MSI 版をアンインストールしてください。
 japanese.NewerInstalled=新しいバージョンの LucidDesk が既にインストールされています。インストールをキャンセルしました。
@@ -187,6 +216,15 @@ japanese.ComponentBusyUninstall=エクスプローラーにデスクトップコ
 japanese.ComponentInspectionFailedUninstall=エクスプローラーがデスクトップコンポーネントを解放したことを確認できません。プログラムファイルは削除していません。Windows エクスプローラーを再起動してからアンインストールを再試行してください。
 japanese.KeepUserData=ユーザー設定を保持する
 japanese.UserDataDeleteFailed=LucidDesk はアンインストールされましたが、一部のユーザーデータを削除できませんでした。次のフォルダーを確認してください：
+japanese.PreflightBlockedTitle=非対応のシステムです
+japanese.PreflightWarningTitle=競合またはリスクを検出しました
+japanese.PreflightBlockedLead=このシステムは LucidDesk の動作要件を満たしていないため、インストールを中止しました。原因調査が必要な場合は下の詳細をコピーしてください。
+japanese.PreflightWarningLead=LucidDesk と競合する可能性のあるソフトや環境リスクが見つかりました。下の詳細を確認またはコピーしてから続行するか判断してください。
+japanese.PreflightCopy=詳細をコピー
+japanese.PreflightCopied=コピー済み
+japanese.PreflightContinue=このまま続行
+japanese.PreflightCancel=インストール中止
+japanese.PreflightClose=閉じる
 
 korean.MsiInstalled=MSI 버전이 설치되어 있습니다. EXE 버전으로 전환하기 전에 설정을 유지한 채 MSI 버전을 제거하세요.
 korean.NewerInstalled=더 최신 버전의 LucidDesk가 이미 설치되어 있습니다. 설치가 취소되었습니다.
@@ -203,6 +241,15 @@ korean.ComponentBusyUninstall=파일 탐색기에 데스크톱 구성 요소가 
 korean.ComponentInspectionFailedUninstall=파일 탐색기가 데스크톱 구성 요소를 해제했는지 확인할 수 없습니다. 프로그램 파일은 삭제되지 않았습니다. Windows 탐색기를 다시 시작한 후 제거를 다시 시도하세요.
 korean.KeepUserData=사용자 설정 유지
 korean.UserDataDeleteFailed=LucidDesk가 제거되었지만 일부 사용자 데이터를 삭제하지 못했습니다. 다음 폴더를 확인하세요:
+korean.PreflightBlockedTitle=지원되지 않는 시스템
+korean.PreflightWarningTitle=잠재적 충돌 또는 위험 감지
+korean.PreflightBlockedLead=이 시스템은 LucidDesk 실행 요구 사항을 충족하지 않아 설치가 중단되었습니다. 문제 해결이 필요하면 아래 세부 정보를 복사하세요.
+korean.PreflightWarningLead=LucidDesk와 충돌할 수 있는 소프트웨어 또는 환경 위험이 발견되었습니다. 계속하기 전에 아래 세부 정보를 확인하거나 복사하세요.
+korean.PreflightCopy=정보 복사
+korean.PreflightCopied=복사됨
+korean.PreflightContinue=계속 설치
+korean.PreflightCancel=설치 취소
+korean.PreflightClose=닫기
 
 german.MsiInstalled=Die MSI-Version ist installiert. Deinstallieren Sie diese zuerst unter Beibehaltung Ihrer Einstellungen, bevor Sie zur EXE-Version wechseln.
 german.NewerInstalled=Eine neuere Version von LucidDesk ist bereits installiert. Die Installation wurde abgebrochen.
@@ -219,6 +266,15 @@ german.ComponentBusyUninstall=Im Explorer ist noch eine Desktop-Komponente gelad
 german.ComponentInspectionFailedUninstall=Es konnte nicht bestätigt werden, dass der Explorer die Desktop-Komponente freigegeben hat. Die Programmdateien wurden nicht gelöscht. Starten Sie den Windows-Explorer neu und wiederholen Sie die Deinstallation.
 german.KeepUserData=Benutzereinstellungen beibehalten
 german.UserDataDeleteFailed=LucidDesk wurde deinstalliert, aber einige Benutzerdaten konnten nicht gelöscht werden. Prüfen Sie diese Ordner:
+german.PreflightBlockedTitle=System nicht unterstützt
+german.PreflightWarningTitle=Möglicher Konflikt erkannt
+german.PreflightBlockedLead=Dieses System erfüllt die Anforderungen für LucidDesk nicht. Kopieren Sie bei Bedarf die folgenden Details zur Fehlerbehebung.
+german.PreflightWarningLead=Es wurden mögliche Konflikte oder Umgebungsrisiken gefunden. Prüfen oder kopieren Sie die folgenden Details, bevor Sie fortfahren.
+german.PreflightCopy=Details kopieren
+german.PreflightCopied=Kopiert
+german.PreflightContinue=Trotzdem fortfahren
+german.PreflightCancel=Installation abbrechen
+german.PreflightClose=Schließen
 
 russian.MsiInstalled=Установлена MSI-версия. Перед переходом на EXE-версию удалите её, сохранив настройки.
 russian.NewerInstalled=Уже установлена более новая версия LucidDesk. Установка отменена.
@@ -235,10 +291,23 @@ russian.ComponentBusyUninstall=В Проводнике всё ещё загру�
 russian.ComponentInspectionFailedUninstall=Не удалось подтвердить, что Проводник выгрузил компонент рабочего стола. Файлы программы не удалены. Перезапустите Проводник Windows и повторите удаление.
 russian.KeepUserData=Сохранить настройки пользователя
 russian.UserDataDeleteFailed=LucidDesk удалён, но некоторые пользовательские данные удалить не удалось. Проверьте следующие папки:
+russian.PreflightBlockedTitle=Система не поддерживается
+russian.PreflightWarningTitle=Обнаружен потенциальный конфликт
+russian.PreflightBlockedLead=Эта система не соответствует требованиям LucidDesk, установка остановлена. Скопируйте подробности ниже для диагностики.
+russian.PreflightWarningLead=Обнаружены потенциально конфликтующие программы или риски окружения. Просмотрите или скопируйте подробности ниже перед продолжением.
+russian.PreflightCopy=Копировать детали
+russian.PreflightCopied=Скопировано
+russian.PreflightContinue=Всё равно продолжить
+russian.PreflightCancel=Отменить установку
+russian.PreflightClose=Закрыть
 
 [Code]
 var
   DeleteUserData: Boolean;
+  PreflightStatus: Integer;
+  PreflightReport: String;
+  PreflightMemo: TNewMemo;
+  PreflightCopyButton: TNewButton;
 
 #include "shortcut-cleanup.iss"
 
@@ -389,8 +458,9 @@ begin
   if Uninstalling then
     Guard := ExpandConstant('{app}\luciddesk.exe')
   else begin
-    ExtractTemporaryFile('luciddesk.exe');
     Guard := ExpandConstant('{tmp}\luciddesk.exe');
+    if not FileExists(Guard) then
+      ExtractTemporaryFile('luciddesk.exe');
   end;
   ExitCode := 2;
   if not Exec(Guard, '--wait-desktop-component', ExpandConstant('{tmp}'),
@@ -499,6 +569,183 @@ begin
   finally
     CloseAppProcess(Process);
   end;
+end;
+
+procedure PreflightCopyClick(Sender: TObject);
+begin
+  if PreflightMemo = nil then Exit;
+  PreflightMemo.SelStart := 0;
+  PreflightMemo.SelLength := Length(PreflightMemo.Text);
+  SendMessage(PreflightMemo.Handle, $0301, 0, 0); // WM_COPY
+  PreflightMemo.SelLength := 0;
+  if PreflightCopyButton <> nil then
+    PreflightCopyButton.Caption := CustomMessage('PreflightCopied');
+end;
+
+function BuildUnsupportedOsReport(Ver: TWindowsVersion): String;
+var
+  DisplayVersion, OsLine: String;
+  Ubr: Cardinal;
+begin
+  OsLine := Format('Windows %d.%d.%d', [Ver.Major, Ver.Minor, Ver.Build]);
+  if RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion', 'UBR', Ubr) then
+    OsLine := OsLine + Format('.%d', [Ubr]);
+  if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion', 'DisplayVersion', DisplayVersion) and
+     (DisplayVersion <> '') then
+    OsLine := OsLine + ' (' + DisplayVersion + ')'
+  else if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion', 'ReleaseId', DisplayVersion) and
+     (DisplayVersion <> '') then
+    OsLine := OsLine + ' (' + DisplayVersion + ')';
+  Result :=
+    'LucidDesk 安装环境预检报告 / Install Preflight Report' + #13#10 +
+    '安装包版本 / Version: {#AppVersion}' + #13#10 +
+    '操作系统 / OS: ' + OsLine + #13#10 + #13#10 +
+    '[不适配项（已阻止安装）/ Blocking Issues]' + #13#10 +
+    '- 当前系统版本过低（' + OsLine + '），最低要求 Windows 10 1809（Build 17763）x64 或更新版本。' + #13#10 +
+    '- This system (' + OsLine + ') is below the minimum requirement: Windows 10 1809 (Build 17763) x64 or later.' + #13#10 + #13#10 +
+    '提示：可点击“复制信息”将此报告发送给开发者排查。' + #13#10;
+end;
+
+function LoadPreflightReport(ReportPath: String): String;
+var
+  Lines: TArrayOfString;
+  Index: Integer;
+begin
+  Result := '';
+  if not LoadStringsFromFile(ReportPath, Lines) then Exit;
+  for Index := 0 to GetArrayLength(Lines) - 1 do begin
+    if Index > 0 then Result := Result + #13#10;
+    Result := Result + Lines[Index];
+  end;
+end;
+
+function ShowPreflightDialog(Blocked: Boolean; Report: String): Boolean;
+var
+  Form: TSetupForm;
+  Lead: TNewStaticText;
+  CancelButton, ContinueButton: TNewButton;
+  Margin, ButtonTop, ButtonHeight: Integer;
+begin
+  Result := False;
+  Form := CreateCustomForm(540, 340, False, False);
+  try
+    Form.Position := poScreenCenter;
+    if Blocked then
+      Form.Caption := CustomMessage('PreflightBlockedTitle')
+    else
+      Form.Caption := CustomMessage('PreflightWarningTitle');
+
+    Margin := ScaleX(14);
+    ButtonHeight := ScaleY(26);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - ButtonHeight;
+
+    Lead := TNewStaticText.Create(Form);
+    Lead.Parent := Form;
+    Lead.Left := Margin;
+    Lead.Top := ScaleY(12);
+    Lead.Width := Form.ClientWidth - 2 * Margin;
+    Lead.AutoSize := False;
+    Lead.WordWrap := True;
+    Lead.Height := ScaleY(36);
+    if Blocked then
+      Lead.Caption := CustomMessage('PreflightBlockedLead')
+    else
+      Lead.Caption := CustomMessage('PreflightWarningLead');
+
+    PreflightMemo := TNewMemo.Create(Form);
+    PreflightMemo.Parent := Form;
+    PreflightMemo.Left := Margin;
+    PreflightMemo.Top := Lead.Top + Lead.Height + ScaleY(8);
+    PreflightMemo.Width := Form.ClientWidth - 2 * Margin;
+    PreflightMemo.Height := ButtonTop - PreflightMemo.Top - ScaleY(12);
+    PreflightMemo.ReadOnly := True;
+    PreflightMemo.WordWrap := True;
+    PreflightMemo.ScrollBars := ssVertical;
+    PreflightMemo.Text := Report;
+
+    PreflightCopyButton := TNewButton.Create(Form);
+    PreflightCopyButton.Parent := Form;
+    PreflightCopyButton.Left := Margin;
+    PreflightCopyButton.Top := ButtonTop;
+    PreflightCopyButton.Width := ScaleX(140);
+    PreflightCopyButton.Height := ButtonHeight;
+    PreflightCopyButton.Caption := CustomMessage('PreflightCopy');
+    PreflightCopyButton.OnClick := @PreflightCopyClick;
+
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Width := ScaleX(145);
+    CancelButton.Height := ButtonHeight;
+    CancelButton.Left := Form.ClientWidth - Margin - CancelButton.Width;
+    CancelButton.Top := ButtonTop;
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+    CancelButton.Default := True;
+    if Blocked then
+      CancelButton.Caption := CustomMessage('PreflightClose')
+    else
+      CancelButton.Caption := CustomMessage('PreflightCancel');
+
+    if not Blocked then begin
+      ContinueButton := TNewButton.Create(Form);
+      ContinueButton.Parent := Form;
+      ContinueButton.Width := ScaleX(155);
+      ContinueButton.Height := ButtonHeight;
+      ContinueButton.Left := CancelButton.Left - ScaleX(8) - ContinueButton.Width;
+      ContinueButton.Top := ButtonTop;
+      ContinueButton.Caption := CustomMessage('PreflightContinue');
+      ContinueButton.ModalResult := mrOk;
+    end;
+
+    Result := (not Blocked) and (Form.ShowModal = mrOk);
+  finally
+    PreflightMemo := nil;
+    PreflightCopyButton := nil;
+    Form.Free;
+  end;
+end;
+
+function InitializeSetup: Boolean;
+var
+  Ver: TWindowsVersion;
+  ProbeExe, ReportFile: String;
+  ExitCode: Integer;
+begin
+  Result := True;
+  PreflightStatus := 0;
+  PreflightReport := '';
+  GetWindowsVersionEx(Ver);
+  if (Ver.Major < 10) or ((Ver.Major = 10) and (Ver.Build < 17763)) then begin
+    PreflightStatus := 2;
+    PreflightReport := BuildUnsupportedOsReport(Ver);
+    Log(PreflightReport);
+    if WizardSilent then Result := False;
+    Exit;
+  end;
+  ProbeExe := ExpandConstant('{tmp}\luciddesk.exe');
+  if not FileExists(ProbeExe) then
+    ExtractTemporaryFile('luciddesk.exe');
+  ReportFile := ExpandConstant('{tmp}\luciddesk-preflight.txt');
+  ExitCode := 0;
+  if not Exec(ProbeExe, '--install-preflight "' + ReportFile + '"', ExpandConstant('{tmp}'),
+      SW_HIDE, ewWaitUntilTerminated, ExitCode) then begin
+    Log('Install preflight probe could not be started; continuing installation.');
+    Exit;
+  end;
+  if (ExitCode = 1) or (ExitCode = 2) then begin
+    PreflightStatus := ExitCode;
+    PreflightReport := LoadPreflightReport(ReportFile);
+    if PreflightReport <> '' then Log(PreflightReport);
+    if WizardSilent and (PreflightStatus = 2) then
+      Result := False;
+  end;
+end;
+
+procedure InitializeWizard;
+begin
+  if WizardSilent or (PreflightStatus = 0) then Exit;
+  if not ShowPreflightDialog(PreflightStatus = 2, PreflightReport) then
+    Abort;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
