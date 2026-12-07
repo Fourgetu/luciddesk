@@ -11,6 +11,7 @@ use windows_canvas::{GpuDevice, SwapChain};
 use windows::Win32::Graphics::Direct2D::ID2D1DeviceContext;
 
 mod recovery;
+pub(crate) use recovery::backdrop_circuit_open;
 pub(super) use recovery::PaintRecovery;
 
 pub(super) const SYSTEM_EFFECTS_CHANGED: u32 =
@@ -328,7 +329,8 @@ impl Surface {
     }
 
     pub(super) fn set_material(&mut self, hwnd: HWND, material: Backdrop, preview: bool) -> Result<()> {
-        let effects_enabled = self.acrylic.as_ref().is_none_or(|acrylic| acrylic.effects_enabled());
+        let effects_enabled = self.acrylic.as_ref().is_none_or(|acrylic| acrylic.effects_enabled())
+            && !backdrop_circuit_open();
         if !preview && self.material == Some(material) && self.effects_enabled == Some(effects_enabled) {
             return Ok(());
         }

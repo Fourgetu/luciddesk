@@ -91,7 +91,10 @@ impl Acrylic {
         wallpaper: bool,
         animate: bool,
     ) -> Result<Background> {
-        if self.disable_backdrop || !self.effects_enabled() {
+        if self.disable_backdrop
+            || crate::pane::composition::backdrop_circuit_open()
+            || !self.effects_enabled()
+        {
             return Err(windows::Win32::Foundation::E_NOTIMPL.into());
         }
         #[cfg(test)]

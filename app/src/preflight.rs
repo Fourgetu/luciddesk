@@ -11,6 +11,7 @@ use windows_sys::Win32::{
 use windows_version::OsVersion;
 
 pub const MIN_WINDOWS_BUILD: u32 = 17763;
+const WIN11_MIN_BUILD: u32 = 22000;
 const SM_REMOTESESSION: i32 = 0x1000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -114,6 +115,16 @@ pub fn check_os_supported() -> Result<(), String> {
 
 fn is_supported_os(os: OsVersion) -> bool {
     os.major == 0 || os.major > 10 || (os.major == 10 && os.build >= MIN_WINDOWS_BUILD)
+}
+
+fn is_windows_10_version(os: OsVersion) -> bool {
+    os.major == 10 && os.build > 0 && os.build < WIN11_MIN_BUILD
+}
+
+/// Returns whether the host OS is Windows 10 (build < 22000).
+#[must_use]
+pub fn is_windows_10() -> bool {
+    is_windows_10_version(OsVersion::current())
 }
 
 /// Executes `--install-preflight <report_path>`, writing a copyable UTF-8 CRLF report.
@@ -379,6 +390,8 @@ mod tests {
         assert!(report.contains("Windows 10.0.19045.5011"));
         assert!(!report.contains("[不适配项"));
         assert!(!report.contains("[潜在冲突"));
+        assert!(is_windows_10_version(OsVersion::new(10, 0, 0, 19045)));
+        assert!(!is_windows_10_version(OsVersion::new(10, 0, 0, 22000)));
     }
 
     #[test]

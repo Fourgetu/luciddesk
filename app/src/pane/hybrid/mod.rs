@@ -138,9 +138,39 @@ pub(super) fn membership_status(s: &PaneApp) -> &'static str {
 pub(super) fn is_alive(session: &Session) -> bool {
     session.hook.is_alive()
 }
-
 pub(super) fn drop_icon_pending(s: &PaneApp, key: &str) -> bool {
     s.session.as_ref().is_some_and(|h| h.drop_icons.contains(key))
+}
+
+const WIN10_DEFAULT_BACKDROP: luciddesk_core::Backdrop =
+    luciddesk_core::Backdrop::Translucent { opacity: 0.86 };
+
+/// On Windows 10, default to lightweight translucent panes instead of Mica/Acrylic
+/// (`HostBackdropBrush`), avoiding DWM `0xe0464645` crashes on older Intel/IDD drivers.
+fn apply_win10_default_material(
+    workspace: &mut Workspace,
+    first_run: bool,
+    is_win10: bool,
+) -> bool {
+    if !is_win10 {
+        return false;
+    }
+    let (theme, should_apply) = match workspace.appearance() {
+        None => (luciddesk_core::PanelTheme::System, true),
+        Some((theme, backdrop)) => (
+            theme,
+            first_run
+                || matches!(
+                    backdrop.base(),
+                    luciddesk_core::Backdrop::Mica | luciddesk_core::Backdrop::MicaAlt
+                ),
+        ),
+    };
+    if !should_apply {
+        return false;
+    }
+    workspace.set_appearance(theme, WIN10_DEFAULT_BACKDROP);
+    true
 }
 pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
     let _ole = luciddesk_shell::ShellApartment::initialize_sta().map_err(|e| e.to_string())?;
@@ -154,6 +184,8 @@ pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
     fonts::load(&store)?;
     interface_flags::load(&store)?;
     let mut workspace = store.load_workspace().map_err(|e| e.to_string())?;
+    let is_win10 = crate::preflight::is_windows_10();
+    let mut workspace_changed = apply_win10_default_material(&mut workspace, first_run, is_win10);
     let (message_theme, message_backdrop) = workspace.appearance()
         .or_else(|| workspace.panels().first().map(|p| (p.theme(), p.backdrop())))
         .unwrap_or((luciddesk_core::PanelTheme::System, luciddesk_core::Backdrop::default()));
@@ -171,7 +203,7 @@ pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
         .skip(1)
         .map(Panel::id)
         .collect();
-    let mut workspace_changed = !duplicates.is_empty();
+    workspace_changed |= !duplicates.is_empty();
     for id in duplicates {
         remove_panel(&mut workspace, id);
     }
@@ -184,7 +216,11 @@ pub fn run(path: &Path, title: Option<String>) -> Result<(), String> {
                 .unwrap_or_else(|| crate::i18n::text("ui-new-group").into()),
             display_layout::new_pane(&workspace, false),
         );
-        pane.set_backdrop(luciddesk_core::Backdrop::Acrylic);
+        pane.set_backdrop(if is_win10 {
+            WIN10_DEFAULT_BACKDROP
+        } else {
+            luciddesk_core::Backdrop::Acrylic
+        });
         layout_defaults::Mode::load(&store)?.apply(&mut pane);
         workspace.add_panel(pane).map_err(|e| e.to_string())?;
         workspace_changed = true;
@@ -1710,6 +1746,44 @@ mod tests {
         assert!(!desktop_input_is_newer(120, Some(140)));
         assert!(!desktop_input_is_newer(120, Some(120)));
         assert!(desktop_input_is_newer(10, Some(u32::MAX - 10)));
+    }
+    #[test]
+    fn win10_default_material_migrates_mica_and_preserves_explicit_choices() {
+        let mut ws = Workspace::default();
+        ws.add_panel(Panel::new(
+            PanelId::new(1),
+            "Desk",
+            luciddesk_core::RectDip::new(0.0, 0.0, 300.0, 200.0),
+        ))
+        .unwrap();
+        ws.set_appearance(luciddesk_core::PanelTheme::System, luciddesk_core::Backdrop::Mica);
+        assert!(!apply_win10_default_material(&mut ws, true, false));
+        assert_eq!(
+            ws.appearance(),
+            Some((luciddesk_core::PanelTheme::System, luciddesk_core::Backdrop::Mica))
+        );
+
+        assert!(apply_win10_default_material(&mut ws, false, true));
+        assert_eq!(
+            ws.appearance(),
+            Some((luciddesk_core::PanelTheme::System, WIN10_DEFAULT_BACKDROP))
+        );
+        assert_eq!(ws.panels()[0].backdrop(), WIN10_DEFAULT_BACKDROP);
+
+        let solid = luciddesk_core::Backdrop::Solid {
+            color: 0x202020,
+            opacity: 0.85,
+        };
+        ws.set_appearance(luciddesk_core::PanelTheme::Dark, solid);
+        assert!(!apply_win10_default_material(&mut ws, false, true));
+        assert_eq!(ws.appearance(), Some((luciddesk_core::PanelTheme::Dark, solid)));
+
+        ws.set_appearance(luciddesk_core::PanelTheme::Dark, luciddesk_core::Backdrop::Acrylic);
+        assert!(!apply_win10_default_material(&mut ws, false, true));
+        assert_eq!(
+            ws.appearance(),
+            Some((luciddesk_core::PanelTheme::Dark, luciddesk_core::Backdrop::Acrylic))
+        );
     }
 }
 

@@ -1,9 +1,101 @@
 //! Bounded window-local recovery, independent of a discarded surface's timers.
-use std::time::{Duration, Instant};
+use std::{
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
 use windows_sys::Win32::{Foundation::HWND, UI::WindowsAndMessaging::{KillTimer, SetTimer}};
 
 const RECOVERY_RETRY: usize = 0x4c50_4752;
 const DELAYS: [u32; 3] = [100, 250, 1000];
+const PRESENTATION_RESET_CODES: &[&str] = &[
+    "0x8899000c", // D2DERR_RECREATE_TARGET
+    "0x887a0005", // DXGI_ERROR_DEVICE_REMOVED
+    "0x887a0006", // DXGI_ERROR_DEVICE_HUNG
+    "0x887a0007", // DXGI_ERROR_DEVICE_RESET
+    "0x887a0020", // DXGI_ERROR_DRIVER_INTERNAL_ERROR
+];
+
+static BACKDROP_CIRCUIT_OPEN: AtomicBool = AtomicBool::new(false);
+static BACKDROP_BREAKER: Mutex<BackdropCircuitBreaker> = Mutex::new(BackdropCircuitBreaker::new());
+
+/// Returns whether repeated DWM/GPU presentation resets have tripped the HostBackdrop circuit breaker.
+pub(crate) fn backdrop_circuit_open() -> bool {
+    BACKDROP_CIRCUIT_OPEN.load(Ordering::Relaxed)
+}
+
+fn is_presentation_reset_error(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    PRESENTATION_RESET_CODES.iter().any(|code| lower.contains(code))
+}
+
+struct BackdropCircuitBreaker {
+    open: bool,
+    last_incident: Option<Instant>,
+    window_start: Option<Instant>,
+    incidents: usize,
+}
+
+impl BackdropCircuitBreaker {
+    const WINDOW: Duration = Duration::from_secs(120);
+    const DEBOUNCE: Duration = Duration::from_secs(3);
+    const THRESHOLD: usize = 2;
+
+    const fn new() -> Self {
+        Self {
+            open: false,
+            last_incident: None,
+            window_start: None,
+            incidents: 0,
+        }
+    }
+
+    fn record_at(&mut self, now: Instant) -> bool {
+        if self.open {
+            return false;
+        }
+        if self
+            .last_incident
+            .is_some_and(|prev| now.saturating_duration_since(prev) < Self::DEBOUNCE)
+        {
+            return false;
+        }
+        if self
+            .window_start
+            .is_none_or(|start| now.saturating_duration_since(start) > Self::WINDOW)
+        {
+            self.window_start = Some(now);
+            self.incidents = 0;
+        }
+        self.last_incident = Some(now);
+        self.incidents += 1;
+        if self.incidents >= Self::THRESHOLD {
+            self.open = true;
+            return true;
+        }
+        false
+    }
+}
+
+fn note_presentation_failure(component: &str, message: &str) {
+    if !is_presentation_reset_error(message) {
+        return;
+    }
+    let tripped = BACKDROP_BREAKER
+        .lock()
+        .map(|mut breaker| breaker.record_at(Instant::now()))
+        .unwrap_or(false);
+    if tripped {
+        BACKDROP_CIRCUIT_OPEN.store(true, Ordering::Relaxed);
+        luciddesk_diagnostics::log(
+            luciddesk_diagnostics::Level::Warn,
+            component,
+            "Repeated graphics presentation resets detected; disabling HostBackdrop blur for this session to prevent DWM crash loops.",
+        );
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct PaintRecovery {
@@ -42,9 +134,11 @@ impl PaintRecovery {
                 // Surface::drop cancels presentation retries. Release it before
                 // scheduling recovery, and keep the two timer IDs separate.
                 *resource = None;
+                let error_text = error.to_string();
+                note_presentation_failure(component, &error_text);
                 if self.failures == 0 {
                     luciddesk_diagnostics::log(luciddesk_diagnostics::Level::Error, component,
-                        &format!("Rendering failed; recreating graphics resources: {error}"));
+                        &format!("Rendering failed; recreating graphics resources: {error_text}"));
                 }
                 self.retry_at = None;
                 if let Some(&delay) = DELAYS.get(self.failures) {
@@ -156,5 +250,33 @@ mod tests {
         assert_eq!(recovery.failures, 1);
         recovery.paint(hwnd, &mut resource, "test.render", |_| Ok::<_, &str>(true));
         assert_eq!(recovery.failures, 0);
+    }
+
+    #[test]
+    fn backdrop_circuit_breaker_debounces_single_reset_and_trips_on_repeat() {
+        assert!(is_presentation_reset_error(
+            "存在可以恢复的演示错误。 (0x8899000C)"
+        ));
+        assert!(is_presentation_reset_error("DXGI device removed (0x887A0005)"));
+        assert!(!is_presentation_reset_error("generic E_FAIL (0x80004005)"));
+        assert!(!is_presentation_reset_error("device lost"));
+
+        let base = Instant::now();
+        let mut breaker = BackdropCircuitBreaker::new();
+        // Multiple panes failing from one DWM restart within debounce window count as one incident.
+        assert!(!breaker.record_at(base));
+        assert!(!breaker.record_at(base + Duration::from_millis(500)));
+        assert!(!breaker.record_at(base + Duration::from_secs(2)));
+        assert!(!breaker.open);
+
+        // An incident after the 2-minute rolling window resets the counter.
+        let later = base + Duration::from_secs(125);
+        assert!(!breaker.record_at(later));
+        assert!(!breaker.open);
+
+        // A second distinct DWM reset within 2 minutes opens the circuit once.
+        assert!(breaker.record_at(later + Duration::from_secs(10)));
+        assert!(breaker.open);
+        assert!(!breaker.record_at(later + Duration::from_secs(20)));
     }
 }
