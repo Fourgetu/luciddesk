@@ -84,7 +84,7 @@ pub(super) fn supports_mica() -> bool {
 
 pub(super) fn visible_material(backdrop: Backdrop, mica_supported: bool) -> Backdrop {
     if !mica_supported && matches!(backdrop.base(), Backdrop::Mica | Backdrop::MicaAlt) {
-        Backdrop::Acrylic.with_strength(backdrop.strength().unwrap_or(50))
+        Backdrop::Translucent { opacity: 0.86 }
     } else {
         backdrop
     }
