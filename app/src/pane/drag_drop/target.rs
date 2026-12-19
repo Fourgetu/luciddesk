@@ -16,7 +16,7 @@ use windows::{
 
 use super::PaneDrag;
 
-type Accept = Rc<dyn Fn(&[ShellIdentity], Option<&PaneDrag>, Option<POINTL>) -> bool>;
+type Accept = Rc<dyn Fn(&[ShellIdentity], Option<&PaneDrag>, POINTL, bool) -> bool>;
 
 enum DraggedItems {
     Shell(Vec<ShellIdentity>),
@@ -24,10 +24,10 @@ enum DraggedItems {
 }
 
 impl DraggedItems {
-    fn accepted(&self, accept: &Accept, drop_point: Option<POINTL>) -> bool {
+    fn accepted(&self, accept: &Accept, point: POINTL, commit: bool) -> bool {
         match self {
-            Self::Shell(items) => !items.is_empty() && accept(items, None, drop_point),
-            Self::Pane(drag) => accept(&drag.items, Some(drag), drop_point),
+            Self::Shell(items) => !items.is_empty() && accept(items, None, point, commit),
+            Self::Pane(drag) => accept(&drag.items, Some(drag), point, commit),
         }
     }
 }
@@ -94,7 +94,7 @@ impl Target {
             }
         });
         *self.items.borrow_mut() = items.map(Rc::new);
-        self.update_effect(effect);
+        self.update_effect(*point, effect);
         if self.effect == DROPEFFECT_LINK && unsafe { *effect != DROPEFFECT_NONE } {
             *self.description.borrow_mut() = data
                 .as_ref()
@@ -123,7 +123,7 @@ impl Target {
         point: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
-        self.update_effect(effect);
+        self.update_effect(*point, effect);
         let description = self.description.borrow().clone();
         if let Some(description) = description {
             description.suppress();
@@ -163,7 +163,7 @@ impl Target {
         let items = self.items.take();
         unsafe {
             *effect = if (*effect & self.effect) != DROPEFFECT_NONE
-                && items.as_ref().is_some_and(|items| items.accepted(&self.accept, None))
+                && items.as_ref().is_some_and(|items| items.accepted(&self.accept, *point, false))
             {
                 self.effect
             } else {
@@ -186,7 +186,7 @@ impl Target {
         // Do not make any more outgoing COM calls after committing.
         unsafe {
             if *effect != DROPEFFECT_NONE
-                && !items.as_ref().is_some_and(|items| items.accepted(&self.accept, Some(*point)))
+                && !items.as_ref().is_some_and(|items| items.accepted(&self.accept, *point, true))
             {
                 *effect = DROPEFFECT_NONE;
             }
@@ -195,11 +195,11 @@ impl Target {
     }
 }
 impl Target {
-    fn update_effect(&self, effect: *mut DROPEFFECT) {
+    fn update_effect(&self, point: POINTL, effect: *mut DROPEFFECT) {
         let items = self.items.borrow().clone();
         unsafe {
             *effect = if (*effect & self.effect) != DROPEFFECT_NONE
-                && items.as_ref().is_some_and(|items| items.accepted(&self.accept, None))
+                && items.as_ref().is_some_and(|items| items.accepted(&self.accept, point, false))
             {
                 self.effect
             } else {
@@ -219,7 +219,7 @@ impl Registration {
     pub fn new(
         hwnd: HWND,
         effect: DROPEFFECT,
-        accept: impl Fn(&[ShellIdentity], Option<&PaneDrag>, Option<POINTL>) -> bool + 'static,
+        accept: impl Fn(&[ShellIdentity], Option<&PaneDrag>, POINTL, bool) -> bool + 'static,
     ) -> Result<Self> {
         let target: IDropTarget = Target {
             effect,
@@ -371,6 +371,77 @@ mod tests {
     }
 
     #[test]
+    fn dropping_item_onto_sibling_tab_header_moves_it_to_that_tab() {
+        use crate::pane::{create_view, events, items_for, tabs, tests::test_state};
+        use luciddesk_core::{DesktopItem, DesktopPlacement, GridPosition, PanelId, PointDip};
+        use windows_sys::Win32::{
+            Foundation::RECT,
+            Graphics::Gdi::ClientToScreen,
+            UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::GetClientRect},
+        };
+
+        let _apartment = crate::pane::test_support::apartment();
+        let directory = tempfile::tempdir().unwrap();
+        let identities = ["A", "B"].map(|name| {
+            let path = directory.path().join(format!("{name}.txt"));
+            std::fs::write(&path, []).unwrap();
+            ShellIdentity::FileSystem { path, volume_id: None, file_id: None }
+        });
+        let first = PanelId::new(1);
+        let mut app = test_state();
+        let inventory = identities.iter().zip(["A", "B"]).enumerate().map(|(index, (identity, name))| {
+            let mut item = DesktopItem::new(identity.clone(), name);
+            item.set_placement(DesktopPlacement::Pane {
+                pane_id: first,
+                position: GridPosition::new(index as u32, 0),
+            });
+            item
+        });
+        app.workspace.reconcile_desktop_items(inventory);
+        let state = Rc::new(RefCell::new(app));
+        create_view(&state, first).unwrap();
+        tabs::add(&state, first).unwrap();
+        let second = state.borrow().views[0].id;
+        assert_ne!(first, second);
+        tabs::select(&state, second, first).unwrap();
+
+        let (hwnd, mut tab_point) = {
+            let app = state.borrow();
+            let view = &app.views[0];
+            let hwnd = view.window.hwnd().cast();
+            let mut bounds = RECT::default();
+            assert_ne!(unsafe { GetClientRect(hwnd, &raw mut bounds) }, 0);
+            let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96) as f32 / 96.0;
+            let model = view.model.borrow();
+            let (_, rect) = tabs::strip(&model, bounds.right as f32 / dpi)
+                .into_iter()
+                .find(|(id, _)| *id == second)
+                .expect("sibling tab header rect");
+            let point = windows_sys::Win32::Foundation::POINT {
+                x: ((rect.x + rect.width * 0.5) * dpi).round() as i32,
+                y: ((rect.y + rect.height * 0.5) * dpi).round() as i32,
+            };
+            (hwnd, point)
+        };
+        assert_ne!(unsafe { ClientToScreen(hwnd, &raw mut tab_point) }, 0);
+
+        let drag = PaneDrag {
+            source: first,
+            grabbed: identities[0].clone(),
+            items: vec![identities[0].clone()],
+            offset: PointDip::new(8.0, 8.0),
+        };
+        events::drop_from_ole(&mut state.borrow_mut(), Some((first, hwnd)), &drag, tab_point).unwrap();
+
+        let app = state.borrow();
+        let first_items: Vec<_> = items_for(&app, first).into_iter().map(|i| i.label).collect();
+        let second_items: Vec<_> = items_for(&app, second).into_iter().map(|i| i.label).collect();
+        assert_eq!(first_items, ["B"]);
+        assert_eq!(second_items, ["A"]);
+        assert_eq!(app.store.load_workspace().unwrap(), app.workspace);
+    }
+
+    #[test]
     fn drop_commits_only_after_shell_helper_cleanup() {
         let _apartment = crate::pane::test_support::apartment();
         for accepted in [true, false] {
@@ -380,8 +451,8 @@ mod tests {
                 effect: DROPEFFECT_LINK,
                 hwnd: HWND::default(),
                 helper: Some(Helper(windows::apartment::ApartmentState::new(events.clone())).into()),
-                accept: Rc::new(move |_, _, drop_point| {
-                    if let Some(point) = drop_point {
+                accept: Rc::new(move |_, _, point, commit| {
+                    if commit {
                         observed.borrow_mut().push(("commit", point.x, point.y));
                         accepted
                     } else { true }
@@ -409,7 +480,7 @@ mod tests {
             effect: DROPEFFECT_LINK,
             hwnd: HWND::default(),
             helper: Some(Helper(windows::apartment::ApartmentState::new(events.clone())).into()),
-            accept: Rc::new(|_, _, _| false),
+            accept: Rc::new(|_, _, _, _| false),
             items: RefCell::new(None),
             description: RefCell::new(None),
         }

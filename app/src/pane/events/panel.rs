@@ -322,6 +322,40 @@ struct DropLocation {
     pane: Option<PanelId>,
 }
 
+pub(in crate::pane) fn tab_at_screen_point(
+    view: &View,
+    point: POINT,
+) -> Option<PanelId> {
+    let hwnd = view.window.hwnd().cast();
+    if unsafe { IsWindow(hwnd) } == 0 {
+        return None;
+    }
+    let model = view.model.borrow();
+    if model.collapsed || model.tabs.len() < 2 {
+        return None;
+    }
+    let mut local = point;
+    let mut bounds = RECT::default();
+    unsafe {
+        if ScreenToClient(hwnd, &raw mut local) == 0
+            || windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect(hwnd, &raw mut bounds) == 0
+        {
+            return None;
+        }
+    }
+    if local.x < bounds.left
+        || local.x >= bounds.right
+        || local.y < bounds.top
+        || local.y >= bounds.bottom
+    {
+        return None;
+    }
+    let scale = unsafe { GetDpiForWindow(hwnd) }.max(96) as f32 / 96.0;
+    let width = (bounds.right - bounds.left) as f32 / scale;
+    let (x, y) = (local.x as f32 / scale, local.y as f32 / scale);
+    tabs::hit(&model, width, x, y)
+}
+
 fn drop_items(
     s: &mut PaneApp,
     id: PanelId,
@@ -331,9 +365,6 @@ fn drop_items(
     location: DropLocation,
 ) -> Result<(), String> {
     let target = s.views.iter().rev().find_map(|view| {
-        if s.workspace.panel(view.id).is_some_and(|p| p.is_search() || p.is_monitor()) {
-            return None;
-        }
         let hwnd = view.window.hwnd().cast();
         if location.window != hwnd || location.pane.is_some_and(|id| id != view.id) {
             return None;
@@ -352,16 +383,41 @@ fn drop_items(
         if local.x < bounds.left || local.x >= bounds.right
             || local.y < bounds.top || local.y >= bounds.bottom { return None; }
         let scale = unsafe { GetDpiForWindow(hwnd) }.max(96) as f32 / 96.0;
+        let width = (bounds.right - bounds.left) as f32 / scale;
+        let height = (bounds.bottom - bounds.top) as f32 / scale;
         let (x, y) = (local.x as f32 / scale, local.y as f32 / scale);
-        let grid = model.grid(
-            (bounds.right - bounds.left) as f32 / scale,
-            (bounds.bottom - bounds.top) as f32 / scale,
-        );
+        if let Some(tab_id) = tabs::hit(&model, width, x, y)
+            && tab_id != view.id
+        {
+            if s.workspace.panel(tab_id).is_some_and(|p| p.is_search() || p.is_monitor()) {
+                return None;
+            }
+            let at = if s.workspace.panel(tab_id).is_some_and(Panel::fixed_grid) {
+                0
+            } else {
+                items_for(s, tab_id).len()
+            };
+            return Some((tab_id, hwnd as isize, at, None));
+        }
+        if s.workspace.panel(view.id).is_some_and(|p| p.is_search() || p.is_monitor()) {
+            return None;
+        }
+        let grid = model.grid(width, height);
         let (at, free) = model.drop_destination(grid, x, y, location.offset);
-        Some((view.id, at, free))
+        Some((view.id, hwnd as isize, at, free))
     });
-    if let Some((target, at, free)) = target {
-        if let Some(path) = s.folders.get(&target).map(|source| source.path.clone()) {
+    if let Some((target, owner, at, free)) = target {
+        let target_folder = s
+            .folders
+            .get(&target)
+            .map(|source| source.path.clone())
+            .or_else(|| {
+                s.workspace
+                    .panel(target)
+                    .and_then(Panel::folder)
+                    .map(std::path::Path::to_path_buf)
+            });
+        if let Some(path) = target_folder {
             let identities: Vec<_> = indices
                 .iter()
                 .filter_map(|i| source.get(*i))
@@ -370,13 +426,6 @@ fn drop_items(
             if !folder::accepts_copy(&identities, &path) {
                 return Ok(());
             }
-            let owner = s
-                .views
-                .iter()
-                .find(|v| v.id == target)
-                .unwrap()
-                .window
-                .hwnd() as isize;
             window::post_action(owner as _, move || {
                 if let Err(error) = luciddesk_shell::copy_to_folder(
                     windows::Win32::Foundation::HWND(owner as _),

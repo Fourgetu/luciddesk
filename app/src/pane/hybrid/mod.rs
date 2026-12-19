@@ -675,25 +675,49 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
         } else {
             windows::Win32::System::Ole::DROPEFFECT_LINK
         },
-        move |identities, pane_drag, drop_point| {
+        move |identities, pane_drag, point, commit| {
             let Some(state) = weak.upgrade() else {
                 return false;
             };
             let Ok(s) = state.try_borrow_mut() else {
                 return false;
             };
-            if s.views
-                .iter()
-                .find(|v| v.id == id)
-                .is_none_or(|v| v.model.borrow().collapsed)
+            let Some(view) = s.views.iter().find(|v| v.id == id) else {
+                return false;
+            };
+            if view.model.borrow().collapsed {
+                return false;
+            }
+            let screen = POINT { x: point.x, y: point.y };
+            let target_id = events::tab_at_screen_point(view, screen).unwrap_or(id);
+            if s.workspace
+                .panel(target_id)
+                .is_some_and(|p| p.is_search() || p.is_monitor())
             {
                 return false;
             }
-            if let Some(path) = s.folders.get(&id).map(|source| source.path.clone()) {
+            let hover_tab = (target_id != id && !commit).then_some(target_id);
+            if view.model.borrow().hovered_tab != hover_tab {
+                view.model.borrow_mut().hovered_tab = hover_tab;
+                unsafe {
+                    InvalidateRect(hwnd.cast(), std::ptr::null(), 0);
+                }
+            }
+            let target_folder = s
+                .folders
+                .get(&target_id)
+                .map(|source| source.path.clone())
+                .or_else(|| {
+                    s.workspace
+                        .panel(target_id)
+                        .and_then(Panel::folder)
+                        .map(Path::to_path_buf)
+                });
+            if let Some(path) = target_folder {
                 if !folder::accepts_copy(identities, &path) {
                     return false;
                 }
-                if drop_point.is_none() {
+                if !commit {
                     return true;
                 }
                 let items = identities.to_vec();
@@ -709,7 +733,15 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
                 });
             }
             if let Some(drag) = pane_drag {
-                let Some(point) = drop_point else { return true };
+                if s.workspace
+                    .panel(drag.source)
+                    .is_some_and(|p| p.folder().is_some())
+                {
+                    return false;
+                }
+                if !commit {
+                    return true;
+                }
                 let drag = drag.clone();
                 drop(s);
                 return window::post_action(hwnd.cast(), move || {
@@ -732,7 +764,7 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
             let Some(keys) = keys else {
                 return false;
             };
-            if drop_point.is_none() {
+            if !commit {
                 return true;
             }
             // Explorer is the OLE caller. Apply membership only after returning
@@ -740,7 +772,7 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
             drop(s);
             window::post_action(hwnd.cast(), move || {
                 let mut s = state.borrow_mut();
-                if s.workspace.panel(id).is_none()
+                if s.workspace.panel(target_id).is_none()
                     || keys
                         .iter()
                         .any(|identity| s.workspace.desktop_item(identity).is_none())
@@ -750,19 +782,19 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
                 let old = s.workspace.clone();
                 normalize_pane_orders(&mut s);
                 let mut reordered = Vec::new();
-                if s.workspace.panel(id).is_some_and(Panel::fixed_grid) {
-                    let keys: Vec<_> = keys.iter().filter(|key| !matches!(s.workspace.desktop_item(key).unwrap().placement(), DesktopPlacement::Pane { pane_id, .. } if *pane_id == id))
+                if s.workspace.panel(target_id).is_some_and(Panel::fixed_grid) {
+                    let keys: Vec<_> = keys.iter().filter(|key| !matches!(s.workspace.desktop_item(key).unwrap().placement(), DesktopPlacement::Pane { pane_id, .. } if *pane_id == target_id))
                         .map(ShellIdentity::persistent_key).collect();
-                    fixed_grid::place(&mut s.workspace, id, &keys, GridPosition::new(0, 0));
+                    fixed_grid::place(&mut s.workspace, target_id, &keys, GridPosition::new(0, 0));
                 } else {
-                    let before = items_for(&s, id);
+                    let before = items_for(&s, target_id);
                     let mut at = before.len();
                     for identity in &keys {
                         s.workspace
                             .desktop_item_mut(identity)
                             .unwrap()
                             .set_placement(DesktopPlacement::Pane {
-                                pane_id: id,
+                                pane_id: target_id,
                                 position: GridPosition::new(at as u32, 0),
                             });
                         at += 1;
@@ -770,7 +802,7 @@ pub(super) fn register_drop(state: &Rc<RefCell<PaneApp>>, id: PanelId) -> Result
                     if s.last_organize.is_some() {
                         let dropped: std::collections::HashSet<_> = keys.iter().map(ShellIdentity::persistent_key).collect();
                         let order = |items: Vec<Item>| items.into_iter().map(|item| item.identity.persistent_key());
-                        reordered.extend(sorting::reordered_keys(order(before), order(items_for(&s, id)))
+                        reordered.extend(sorting::reordered_keys(order(before), order(items_for(&s, target_id)))
                             .filter(|key| dropped.contains(key)));
                     }
                 }
