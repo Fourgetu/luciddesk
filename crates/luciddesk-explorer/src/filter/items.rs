@@ -145,10 +145,25 @@ impl View for ShellView<'_> {
             if self.folder.GetSpacing(&raw mut spacing).is_err() {
                 spacing = POINT::default();
             }
+            let obstacles = drop
+                .obstacles
+                .iter()
+                .filter_map(|&[left, top, right, bottom]| {
+                    let tl = to_view(WinPoint { x: left, y: top })?;
+                    let br = to_view(WinPoint { x: right, y: bottom })?;
+                    (tl.x < br.x && tl.y < br.y).then_some(RECT {
+                        left: tl.x,
+                        top: tl.y,
+                        right: br.x,
+                        bottom: br.y,
+                    })
+                })
+                .collect();
             Some(DropArea {
                 cursor: to_view(screen)?,
                 bounds: RECT { left: top_left.x, top: top_left.y, right: bottom_right.x, bottom: bottom_right.y },
                 step: POINT { x: spacing.x.max(icon_size as i32), y: spacing.y.max(icon_size as i32) },
+                obstacles,
             })
         }
     }
@@ -158,6 +173,7 @@ struct DropArea {
     cursor: POINT,
     bounds: RECT,
     step: POINT,
+    obstacles: Vec<RECT>,
 }
 
 #[derive(Clone, Copy)]
@@ -192,6 +208,21 @@ impl AnchorBounds {
 
 impl DropArea {
     fn place(&self, icon_size: u32, offsets: &[POINT], stationary: &[POINT]) -> Option<Vec<POINT>> {
+        if !self.obstacles.is_empty()
+            && let Some(positions) = self.place_with_panels(icon_size, offsets, stationary, &self.obstacles)
+        {
+            return Some(positions);
+        }
+        self.place_with_panels(icon_size, offsets, stationary, &[])
+    }
+
+    fn place_with_panels(
+        &self,
+        icon_size: u32,
+        offsets: &[POINT],
+        stationary: &[POINT],
+        panels: &[RECT],
+    ) -> Option<Vec<POINT>> {
         let half = (icon_size / 2) as i32;
         let preferred = POINT {
             x: self.cursor.x.saturating_sub(half),
@@ -201,7 +232,7 @@ impl DropArea {
         // that already overlap in a free-layout pane.
         if offsets.iter().enumerate().all(|(i, &offset)| {
             offsets[..i].iter().all(|&other| slots_separate(other, offset, icon_size))
-        }) && let Some(anchor) = self.nearest_free(preferred, icon_size, offsets, stationary)
+        }) && let Some(anchor) = self.nearest_free(preferred, icon_size, offsets, stationary, panels)
         {
             return Some(offsets.iter().map(|&offset| offset_point(anchor, offset)).collect());
         }
@@ -210,13 +241,13 @@ impl DropArea {
             x: preferred.x.saturating_add(offset.x),
             y: preferred.y.saturating_add(offset.y),
         });
-        if let Some(positions) = self.place_separately(icon_size, preferred_slots, stationary) {
+        if let Some(positions) = self.place_separately(icon_size, preferred_slots, stationary, panels) {
             return Some(positions);
         }
 
         // An icon centered in a narrow gap can consume space for two icons.
         // Look for a complete rectangle before reserving any individual slot.
-        if let Some(positions) = self.place_compact(preferred, icon_size, offsets.len(), stationary) {
+        if let Some(positions) = self.place_compact(preferred, icon_size, offsets.len(), stationary, panels) {
             return Some(positions);
         }
 
@@ -227,7 +258,7 @@ impl DropArea {
             POINT { x: self.bounds.left, y: self.bounds.bottom },
             POINT { x: self.bounds.right, y: self.bounds.bottom },
         ].into_iter().find_map(|corner| {
-            self.place_separately(icon_size, std::iter::repeat_n(corner, offsets.len()), stationary)
+            self.place_separately(icon_size, std::iter::repeat_n(corner, offsets.len()), stationary, panels)
         })
     }
 
@@ -236,16 +267,24 @@ impl DropArea {
         icon_size: u32,
         preferred: impl Iterator<Item = POINT>,
         stationary: &[POINT],
+        panels: &[RECT],
     ) -> Option<Vec<POINT>> {
         let mut occupied = stationary.to_vec();
         preferred.map(|preferred| {
-            let target = self.nearest_free(preferred, icon_size, &[POINT::default()], &occupied)?;
+            let target = self.nearest_free(preferred, icon_size, &[POINT::default()], &occupied, panels)?;
             occupied.push(target);
             Some(target)
         }).collect()
     }
 
-    fn place_compact(&self, preferred: POINT, icon_size: u32, count: usize, stationary: &[POINT]) -> Option<Vec<POINT>> {
+    fn place_compact(
+        &self,
+        preferred: POINT,
+        icon_size: u32,
+        count: usize,
+        stationary: &[POINT],
+        panels: &[RECT],
+    ) -> Option<Vec<POINT>> {
         let size = i64::from(icon_size);
         let width = i64::from(self.bounds.right) - i64::from(self.bounds.left);
         let height = i64::from(self.bounds.bottom) - i64::from(self.bounds.top);
@@ -268,12 +307,18 @@ impl DropArea {
                 right: i64::from(self.bounds.right) - width,
                 bottom: i64::from(self.bounds.bottom) - height,
             };
-            let blocked = stationary.iter().map(|point| {
+            let icon_blocked = stationary.iter().map(|point| {
                 let x = i64::from(point.x);
                 let y = i64::from(point.y);
                 AnchorBounds { left: x - width + 1, top: y - height + 1, right: x + size - 1, bottom: y + size - 1 }
             });
-            if let Some(anchor) = nearest_unblocked(bounds, preferred, blocked) {
+            let panel_blocked = panels.iter().map(|panel| AnchorBounds {
+                left: i64::from(panel.left) - width + 1,
+                top: i64::from(panel.top) - height + 1,
+                right: i64::from(panel.right) - 1,
+                bottom: i64::from(panel.bottom) - 1,
+            });
+            if let Some(anchor) = nearest_unblocked(bounds, preferred, icon_blocked.chain(panel_blocked)) {
                 let distance = i128::from(anchor.x.abs_diff(preferred.x)).pow(2)
                     + i128::from(anchor.y.abs_diff(preferred.y)).pow(2);
                 if best.is_none_or(|(previous, _, _)| distance < previous) {
@@ -297,6 +342,7 @@ impl DropArea {
         icon_size: u32,
         offsets: &[POINT],
         stationary: &[POINT],
+        panels: &[RECT],
     ) -> Option<POINT> {
         let size = i64::from(icon_size);
         let monitor = AnchorBounds {
@@ -317,13 +363,14 @@ impl DropArea {
         if offsets.iter().all(|&offset| {
             let target = offset_point(nearest, offset);
             stationary.iter().all(|&point| slots_separate(point, target, icon_size))
+                && panels.iter().all(|&panel| rect_separate(panel, target, icon_size))
         }) {
             return Some(nearest);
         }
 
-        // Each occupied icon excludes a rectangle of anchors for each offset.
+        // Each occupied icon or visible panel excludes a rectangle of anchors for each offset.
         let radius = size - 1;
-        let blocked = stationary.iter().flat_map(|point| {
+        let icon_blocked = stationary.iter().flat_map(|point| {
             offsets.iter().map(move |offset| {
                 let x = i64::from(point.x) - i64::from(offset.x);
                 let y = i64::from(point.y) - i64::from(offset.y);
@@ -335,7 +382,15 @@ impl DropArea {
                 }
             })
         });
-        nearest_unblocked(bounds, preferred, blocked)
+        let panel_blocked = panels.iter().flat_map(|panel| {
+            offsets.iter().map(move |offset| AnchorBounds {
+                left: i64::from(panel.left) - i64::from(offset.x) - radius,
+                top: i64::from(panel.top) - i64::from(offset.y) - radius,
+                right: i64::from(panel.right) - i64::from(offset.x) - 1,
+                bottom: i64::from(panel.bottom) - i64::from(offset.y) - 1,
+            })
+        });
+        nearest_unblocked(bounds, preferred, icon_blocked.chain(panel_blocked))
     }
 }
 
@@ -388,6 +443,16 @@ fn offset_point(origin: POINT, offset: POINT) -> POINT {
 
 fn slots_separate(point: POINT, target: POINT, icon_size: u32) -> bool {
     target.x.abs_diff(point.x) >= icon_size || target.y.abs_diff(point.y) >= icon_size
+}
+
+fn rect_separate(panel: RECT, target: POINT, icon_size: u32) -> bool {
+    let size = i64::from(icon_size);
+    let left = i64::from(target.x);
+    let top = i64::from(target.y);
+    left + size <= i64::from(panel.left)
+        || left >= i64::from(panel.right)
+        || top + size <= i64::from(panel.top)
+        || top >= i64::from(panel.bottom)
 }
 
 fn slot_free(occupied: &[POINT], index: usize, target: POINT, icon_size: u32) -> bool {
@@ -1099,6 +1164,9 @@ mod tests {
                 cursor: POINT { x: drop.x, y: drop.y },
                 bounds: RECT { left: -800, top: 0, right: 800, bottom: 600 },
                 step: POINT { x: 64, y: 64 },
+                obstacles: drop.obstacles.iter().map(|&[left, top, right, bottom]| RECT {
+                    left, top, right, bottom,
+                }).collect(),
             })
         }
     }
@@ -1114,6 +1182,7 @@ mod tests {
             items: items.iter().map(|&(name, offset)| super::super::wire::DesktopDropItem {
                 name: name.into(), offset,
             }).collect(),
+            obstacles: Vec::new(),
         }
     }
     #[test]
@@ -1519,6 +1588,7 @@ mod tests {
             cursor: POINT { x: 116, y: 116 },
             bounds: RECT { left: 100, top: 100, right: 228, bottom: 132 },
             step: POINT { x: 64, y: 64 },
+            obstacles: Vec::new(),
         };
         let occupied = [POINT { x: 100, y: 100 }, POINT { x: 164, y: 100 }];
         let nearest = area.place(32, &[POINT::default()], &occupied).unwrap()[0];
@@ -1531,11 +1601,33 @@ mod tests {
         assert_eq!((nearest.x, nearest.y), (21 * 64, 0));
     }
     #[test]
+    fn drop_avoids_visible_panels_and_falls_back_if_entire_monitor_is_covered() {
+        let area = DropArea {
+            cursor: POINT { x: 390, y: 120 },
+            bounds: RECT { left: 0, top: 0, right: 1000, bottom: 600 },
+            step: POINT { x: 64, y: 64 },
+            obstacles: vec![RECT { left: 0, top: 0, right: 400, bottom: 500 }],
+        };
+        let placed = area.place(64, &[POINT::default()], &[]).unwrap()[0];
+        assert!(placed.x >= 400, "icon must not land behind the left panel: {placed:?}");
+        assert!(rect_separate(area.obstacles[0], placed, 64));
+
+        // When panels cover the entire monitor, gracefully fall back rather than failing.
+        let covered = DropArea {
+            cursor: POINT { x: 200, y: 200 },
+            bounds: RECT { left: 0, top: 0, right: 400, bottom: 400 },
+            step: POINT { x: 64, y: 64 },
+            obstacles: vec![RECT { left: 0, top: 0, right: 400, bottom: 400 }],
+        };
+        assert!(covered.place(64, &[POINT::default()], &[]).is_some());
+    }
+    #[test]
     fn fragmented_desktop_splits_a_group_only_if_all_icons_fit() {
         let area = DropArea {
             cursor: POINT { x: 16, y: 16 },
             bounds: RECT { left: 0, top: 0, right: 96, bottom: 32 },
             step: POINT { x: 32, y: 32 },
+            obstacles: Vec::new(),
         };
         let occupied = [POINT { x: 32, y: 0 }];
         let offsets = [POINT::default(), POINT { x: 32, y: 0 }, POINT { x: 64, y: 0 }];
@@ -1549,6 +1641,7 @@ mod tests {
             cursor: POINT { x: 32, y: 16 },
             bounds: RECT { left: 0, top: 0, right: 64, bottom: 32 },
             step: POINT { x: 64, y: 64 },
+            obstacles: Vec::new(),
         };
         let targets = area.place(32, &[POINT::default(); 2], &[]).unwrap();
         assert_eq!(targets.iter().map(|point| (point.x, point.y)).collect::<Vec<_>>(), [(0, 0), (32, 0)]);
@@ -1559,6 +1652,7 @@ mod tests {
             cursor: POINT { x: 32, y: 16 },
             bounds: RECT { left: 0, top: 0, right: 160, bottom: 32 },
             step: POINT { x: 64, y: 64 },
+            obstacles: Vec::new(),
         };
         let occupied = [POINT { x: 64, y: 0 }];
         let targets = area.place(32, &[POINT::default(); 4], &occupied).unwrap();

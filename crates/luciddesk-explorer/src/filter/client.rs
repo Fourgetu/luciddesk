@@ -958,6 +958,7 @@ mod update_tests {
                 x: -420,
                 y: 151,
                 items: vec![wire::DesktopDropItem { name: "test:released".into(), offset: [0.0, 0.0] }],
+                obstacles: Vec::new(),
             }]).unwrap();
             assert!(fallback.is_none());
             let sequence = session.pending_hidden.get().unwrap().sequence;
@@ -1024,6 +1025,7 @@ mod update_tests {
             x: 100,
             y: 200,
             items: vec![wire::DesktopDropItem { name: "test:released".into(), offset: [0.0, 0.0] }],
+            obstacles: Vec::new(),
         };
         let error = session.submit_hidden_with_drops(&names, std::slice::from_ref(&drop)).unwrap_err();
         assert_eq!(error, "Explorer 拒绝桌面过滤请求");

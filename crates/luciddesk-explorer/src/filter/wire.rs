@@ -44,6 +44,8 @@ pub struct DesktopDrop {
     pub x: i32,
     pub y: i32,
     pub items: Vec<DesktopDropItem>,
+    /// Visible panel bounds `[left, top, right, bottom]` in screen pixels to avoid covering.
+    pub obstacles: Vec<[i32; 4]>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -127,6 +129,18 @@ fn encode_request(
                 bytes.extend(offset.to_le_bytes());
             }
             encode_name(&mut bytes, &item.name)?;
+        }
+        if drop.obstacles.len() > 256 || bytes.len() + 4 + drop.obstacles.len() * 16 > MAX_BYTES {
+            return Err("桌面过滤请求过大".into());
+        }
+        bytes.extend((drop.obstacles.len() as u32).to_le_bytes());
+        for rect in &drop.obstacles {
+            if rect[0] >= rect[2] || rect[1] >= rect[3] {
+                return Err("桌面面板区域无效".into());
+            }
+            for coord in rect {
+                bytes.extend(coord.to_le_bytes());
+            }
         }
     }
     Ok(bytes)
@@ -223,7 +237,24 @@ pub fn decode(bytes: &[u8]) -> Option<Request> {
             }
             items.push(DesktopDropItem { name: decode_name(bytes, &mut at)?, offset });
         }
-        drops.push(DesktopDrop { x, y, items });
+        let obstacle_count = word(bytes, &mut at)? as usize;
+        if obstacle_count > 256 {
+            return None;
+        }
+        let mut obstacles = Vec::with_capacity(obstacle_count);
+        for _ in 0..obstacle_count {
+            let rect = [
+                word(bytes, &mut at)? as i32,
+                word(bytes, &mut at)? as i32,
+                word(bytes, &mut at)? as i32,
+                word(bytes, &mut at)? as i32,
+            ];
+            if rect[0] >= rect[2] || rect[1] >= rect[3] {
+                return None;
+            }
+            obstacles.push(rect);
+        }
+        drops.push(DesktopDrop { x, y, items, obstacles });
     }
     (at == bytes.len()).then_some(Request {
         op,
@@ -321,6 +352,7 @@ mod tests {
                 DesktopDropItem { name: "C:\\Desktop\\放回.lnk".into(), offset: [0.0, 0.0] },
                 DesktopDropItem { name: "C:\\Desktop\\旁边.lnk".into(), offset: [-1.0, 0.5] },
             ],
+            obstacles: vec![[0, 0, 320, 480]],
         }];
         let bytes = encode_membership(8, &names, &drops).unwrap();
         let request = decode(&bytes).unwrap();

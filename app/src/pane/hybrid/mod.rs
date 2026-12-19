@@ -1531,6 +1531,21 @@ pub(super) fn release(
         s.workspace = old;
         return Err(error.to_string());
     }
+    let obstacles: Vec<[i32; 4]> = s
+        .views
+        .iter()
+        .map(|view| view.window.hwnd().cast())
+        .chain(s.monitors.windows())
+        .filter_map(|hwnd| {
+            let mut rect = windows_sys::Win32::Foundation::RECT::default();
+            unsafe {
+                (IsWindowVisible(hwnd) != 0 && GetWindowRect(hwnd, &raw mut rect) != 0
+                    && rect.right > rect.left
+                    && rect.bottom > rect.top)
+                    .then_some([rect.left, rect.top, rect.right, rect.bottom])
+            }
+        })
+        .collect();
     if let Some(h) = &mut s.session {
         if full_save {
             h.pending_workspace_save = false;
@@ -1541,7 +1556,7 @@ pub(super) fn release(
             drop.items.retain(|item| !released.contains(item.name.as_str()));
             !drop.items.is_empty()
         });
-        h.desktop_drops.push(DesktopDrop { x: point.x, y: point.y, items });
+        h.desktop_drops.push(DesktopDrop { x: point.x, y: point.y, items, obstacles });
         h.audit.invalidate_snapshot();
         h.dirty.set(true);
         h.wake.notify();
