@@ -1,4 +1,4 @@
-<!-- manual-version: 0.30.1 -->
+<!-- manual-version: 0.30.1+FG -->
 
 # LucidDesk 使用手册
 

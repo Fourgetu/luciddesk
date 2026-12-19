@@ -2,9 +2,19 @@
 
 [简体中文](CHANGELOG.md) · English
 
-Current version is **0.30.1**. Features, improvements, and fixes are grouped by release.
+Current version is **0.30.1+FG**. Features, improvements, and fixes are grouped by release.
 
 Exit the app before upgrading a portable installation and keep its `data` folder. See the [portable guide](docs/portable.md) (Chinese).
+
+## 0.30.1+FG · 2026-12-19
+
+Custom build based on upstream **0.30.1**, including the following additions and fixes:
+
+- **Cross-tab item drag and drop**: Dragging icons or files directly onto another tab header in the same or another tabbed panel now moves them into that tab (or copies into a folder tab) with tab hover feedback.
+- **Panel-avoiding desktop drops**: When Windows Auto Arrange Icons is off, items dragged back from a panel or tab onto the desktop land near the release point while automatically avoiding visible LucidDesk panels.
+- **Install preflight diagnostics**: The setup wizard runs a read-only compatibility and conflict preflight (OS build/arch, Explorer desktop view, conflicting desktop hooks/Explorer DLLs, and security tools) with a copyable diagnostic dialog when issues are found.
+- **Windows 10 DWM black-screen protection**: Windows 10 defaults to lightweight translucent panes (migrating unsupported `mica` defaults on upgrade) and adds a session circuit breaker that disables `HostBackdrop` blur if repeated `0x8899000C` / `DXGI_ERROR_DEVICE_*` resets occur.
+- **Fourgetu fork customizations**: Preserves Win-key global reveal/retract shortcut (with context-menu guard), low-opacity solid backdrop text contrast sampling, external drag-drop exclusion of taskbars/overlays, removal of Everything search UI/background probes, and `Fourgetu/luciddesk` update/release metadata.
 
 ## 0.30.1 · 2026-12-19
 

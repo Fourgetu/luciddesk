@@ -267,7 +267,8 @@ fn fetch_notes(version: &str, chinese: bool, canceled: impl Fn() -> bool) -> Opt
             if canceled() {
                 return None;
             }
-            let path = format!("/Yuch3nE/luciddesk/refs/tags/{tag}/{file}");
+            let encoded_tag = tag.replace('+', "%2B");
+            let path = format!("/Fourgetu/luciddesk/refs/tags/{encoded_tag}/{file}");
             let bytes = match http::get("raw.githubusercontent.com", &path, &canceled) {
                 Ok(Some(bytes)) => bytes,
                 Ok(None) => continue,

@@ -96,6 +96,11 @@ jobs:
         run: cargo check -p luciddesk -p luciddesk-shell -p luciddesk-explorer --examples --locked --offline
       - name: Check remaining library test targets
         run: cargo check -p luciddesk-explorer -p luciddesk-menu -p luciddesk-window --tests --locked --offline
+      - name: Test Explorer wire framing and panel-avoiding desktop drops
+        run: >-
+          cargo test -p luciddesk-explorer --lib --locked --offline --
+          filter::wire::tests filter::items::tests::drop_avoids_visible_panels
+          --test-threads=1
       - name: Test CLI, protocol, workspace rules, storage and diagnostics
         run: >-
           cargo test -p luciddesk-cli -p luciddesk-api -p luciddesk-core -p luciddesk-storage -p luciddesk-diagnostics
@@ -206,7 +211,7 @@ jobs:
           if-no-files-found: error
   release:
     needs: [metadata, build, package]
-    if: github.repository == 'Yuch3nE/luciddesk' && startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+    if: github.repository == 'Fourgetu/luciddesk' && startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -228,8 +233,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-            gh api --paginate --slurp "repos/$GH_REPO/releases" > releases.json
-            python3 tools/release/release-notes.py --tag "$RELEASE_TAG" --repository "$GH_REPO" --changelog CHANGELOG.md --changelog-en CHANGELOG.en.md --releases-json releases.json --output release-notes.md
+          python3 tools/release/release-notes.py --tag "$RELEASE_TAG" --repository "$GH_REPO" --changelog CHANGELOG.md --changelog-en CHANGELOG.en.md --output release-notes.md
           mapfile -d '' archives < <(find artifacts -type f \( -name '*.zip' -o -name '*-setup.exe' \) -print0)
           mapfile -d '' checksums < <(find artifacts -type f -name '*.sha256' -print0)
           [[ ${#archives[@]} -eq 3 && ${#checksums[@]} -eq 3 ]]
